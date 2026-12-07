@@ -1,0 +1,59 @@
+<div *ngIf="mobileDevice" class="mob-sidenav bck-color">
+  <mat-card class="mat-elevation-z bck-color">
+    <mat-card-header>
+      <div mat-card-avatar>
+        <button *ngIf="!misc?.authUser?.image" mat-icon-button class="user-icon">
+          <mat-icon>person</mat-icon>
+        </button>
+        <img *ngIf="misc?.authUser?.image" [src]="misc?.authUser?.image" class="pro-image" />
+        <p class="m-0 gray"></p>
+      </div>
+
+      <mat-card-title>{{ misc?.authUser?.name }}</mat-card-title>
+      <mat-card-subtitle style="word-break: break-word">{{ misc?.authUser?.email }}</mat-card-subtitle>
+    </mat-card-header>
+  </mat-card>
+  <mat-divider></mat-divider>
+  <div>
+    <mat-action-list>
+      <button class="secondary" mat-list-item (click)="gotoRoute('home', drawer)">
+        <span fxLayout fxLayoutAlign="start center">
+          <img
+            style="width: 20px; margin: 0 10px 0 3px; object-fit: scale-down"
+            src="assets/liveTracking.png"
+            class="cursor-p"
+          />
+          <h3 class="m-0 f-16 primary">Live Tracking</h3>
+        </span>
+      </button>
+      <button
+        *ngIf="misc?.authUser?.role !== 'shipper'"
+        class="secondary"
+        mat-list-item
+        (click)="gotoReport(); drawer?.toggle()"
+      >
+        <span fxLayout fxLayoutAlign="start center" fxLayoutGap="10px">
+          <img style="width: 20px; object-fit: scale-down" src="assets/report-icon.svg" class="cursor-p" />
+          <h3 class="m-0 f-16 primary">Reports</h3>
+        </span>
+      </button>
+      <mat-expansion-panel *ngIf="canViewTrips || canViewRoute || canViewLocation">
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            <span fxLayout fxLayoutAlign="start center" fxLayoutGap="20px">
+              <img width="17px" src="assets/trip-ico.svg" class="cursor-p" />
+              <h3 class="m-0 f-14 primary">Trip Management</h3>
+            </span>
+          </mat-panel-title>
+        </mat-expansion-panel-header>
+        <button mat-menu-item (click)="gotoRoute('/trips/overview')" *ngIf="canViewTrips">Trips</button>
+        <button mat-menu-item (click)="gotoRoute('/routes/overview')" *ngIf="canViewRoute">Routes</button>
+        <button mat-menu-item (click)="gotoRoute('/locations/overview')" *ngIf="canViewLocation">Locations</button>
+      </mat-expansion-panel>
+      <button class="secondary" mat-list-item (click)="gotoRoute('settings')">
+        <mat-icon class="cursor-p m-right10">settings</mat-icon>
+        Settings
+      </button>
+    </mat-action-list>
+  </div>
+</div>

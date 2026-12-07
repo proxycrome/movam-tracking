@@ -1,0 +1,1017 @@
+<div id="report" style="overflow: none" (window:resize)="responsiveDesign()" class="full-h">
+  <app-header
+    [drawer]="drawer"
+    [notification]="notifications"
+    (openBtnSheet)="_openBtmSheet($event)"
+    [mobileDevice]="mobileDevice"
+    (showDirections)="getDirections($event)"
+    (liveDevice)="_setLiveDevice($event)"
+    (getPoiVeh)="_getPoiVeh($event)"
+    (showPoi)="showPOI($event)"
+    [notifyCount]="notifyCount"
+    [screen]="screen"
+    (showMenuType)="showMenuType($event)"
+    [showLiveDataOriginal]="showLiveDataOriginal"
+    [menuType]="menuType"
+  ></app-header>
+
+  <mat-drawer-container class="full-w sidenav" [hasBackdrop]="mobileDevice ? 'true' : 'false'">
+    <mat-drawer
+      #notifications
+      mode="over"
+      autoFocus="false"
+      class="full-hw notificationIcon no-overflow-y"
+      position="end"
+    >
+      <div *ngIf="mobileDevice" style="background: white" class="full-hw overflow">
+        <app-notifications (countNotifications)="notificationCount($event)"></app-notifications>
+      </div>
+    </mat-drawer>
+    <mat-drawer #drawer class="mat-elevation-z" mode="over" autoFocus="false" disableClose="false">
+      <div *ngIf="mobileDevice" class="mob-sidenav bck-color">
+        <mat-card class="mat-elevation-z bck-color">
+          <mat-card-header>
+            <div mat-card-avatar>
+              <button *ngIf="!misc?.authUser?.image" mat-icon-button class="user-icon">
+                <mat-icon>person</mat-icon>
+              </button>
+              <img *ngIf="misc?.authUser?.image" [src]="misc?.authUser?.image" class="pro-image" />
+              <p class="m-0 gray"></p>
+            </div>
+
+            <mat-card-title>{{ misc?.authUser?.name }}</mat-card-title>
+            <mat-card-subtitle style="word-break: break-word">{{ misc?.authUser?.email }}</mat-card-subtitle>
+          </mat-card-header>
+        </mat-card>
+        <mat-divider></mat-divider>
+        <div>
+          <mat-action-list>
+            <button class="secondary" mat-list-item (click)="gotoRoute('home', drawer)">
+              <span fxLayout fxLayoutAlign="start center">
+                <img
+                  style="width: 20px; margin: 0 10px 0 3px; object-fit: scale-down"
+                  src="assets/liveTracking.png"
+                  class="cursor-p"
+                />
+                <h3 class="m-0 f-16 primary">Live Tracking</h3>
+              </span>
+            </button>
+            <!-- <button
+              *ngIf="misc?.authUser?.role !== 'shipper'"
+              (click)="drawer.close()"
+              class="secondary"
+              mat-list-item
+              routerLink="/back-tracking"
+            >
+              <mat-icon class="cursor-p m-right10">swap_horiz</mat-icon>
+              Backtracking
+            </button> -->
+            <!-- <button class="secondary" mat-list-item (click)="gotoRoute('home', drawer)">
+              <mat-icon class="cursor-p m-right10">flag</mat-icon>
+              Geofence
+            </button> -->
+            <button
+              *ngIf="misc?.authUser?.role !== 'shipper'"
+              class="secondary"
+              mat-list-item
+              (click)="gotoRoute('/report/report-overview')"
+            >
+              <span fxLayout fxLayoutAlign="start center" fxLayoutGap="10px">
+                <img style="width: 20px; object-fit: scale-down" src="assets/report-icon.svg" class="cursor-p" />
+                <h3 class="m-0 f-16 primary">Reports</h3>
+              </span>
+            </button>
+            <button class="secondary" mat-list-item [routerLink]="['/settings']">
+              <mat-icon class="cursor-p m-right10">settings</mat-icon>
+              Settings
+            </button>
+          </mat-action-list>
+        </div>
+      </div>
+    </mat-drawer>
+
+    <mat-drawer-content>
+      <div style="height: calc(100% - 64px)">
+        <agm-map
+          #map
+          class="report-agm-map"
+          draggableCursor="default"
+          draggingCursor="default"
+          [latitude]="6.4"
+          [longitude]="3.3"
+          (mapReady)="mapReady($event)"
+        >
+        </agm-map>
+
+        <div class="desktop-pane desktop-pan">
+          <!-- Desktop custom draggable icon -->
+          <div *ngIf="!mobileDevice" style="padding-top: 10px"></div>
+
+          <div class="report-body">
+            <!-- Desktop Side Section -->
+            <div fxLayout="column" class="report-side desktop-view">
+              <h3>Select Vehicle</h3>
+              <mat-form-field>
+                <mat-select
+                  #matSelect
+                  #select="matSelect"
+                  placeholder="Vehicle"
+                  [(ngModel)]="selectedVehicle"
+                  (selectionChange)="handleVehicleSelect($event)"
+                  [disabled]="allVeh?.length ? false : true"
+                  multiple
+                >
+                  <mat-select-trigger>
+                    <mat-chip-list>
+                      <mat-chip *ngFor="let item of stripedObjValue; let i = index" [removable]="true">
+                        {{ item }}
+                        <mat-icon matChipRemove (click)="dropItem(i)">cancel</mat-icon>
+                      </mat-chip>
+                    </mat-chip-list>
+                    <span class="more mt-2" *ngIf="vehicleItems.length > 4">
+                      & {{ vehicleItems.length - 4 }} {{ vehicleItems.length - 4 <= 1 ? 'other' : 'others' }}
+                    </span>
+                  </mat-select-trigger>
+                  <div class="search-option">
+                    <mat-icon class="search-icon" matPrefix>search</mat-icon>
+                    <input #text matInput class="search-input" type="text" />
+                    <mat-icon matSuffix class="clear-icon cursor" (click)="text.value = ''; matSelect.close()"
+                      >clear
+                    </mat-icon>
+                  </div>
+                  <mat-option #allSelected (click)="toggleAllSelection()" [value]="0">All</mat-option>
+                  <mat-option
+                    #options
+                    *ngFor="let vehicle of allVeh"
+                    (click)="toggleOne(allSelected, select)"
+                    [value]="vehicle"
+                    [class.hide]="
+                      text.value !== '' && vehicle?.name.toLowerCase().indexOf(text.value.toLowerCase()) == -1
+                    "
+                  >
+                    {{ vehicle?.name ? vehicle.name : 'Vehicle - undefined' }}</mat-option
+                  >
+                </mat-select>
+              </mat-form-field>
+              <div fxLayout fxLayoutAlign="space-between center">
+                <mat-form-field fxFlex="49" appearance="fill">
+                  <mat-label>Start Time</mat-label>
+                  <input
+                    type="time"
+                    autocomplete="off"
+                    matInput
+                    [(ngModel)]="fromTime"
+                    (change)="timeChange($event, 'from')"
+                  />
+                </mat-form-field>
+
+                <mat-form-field fxFlex="49" appearance="fill">
+                  <mat-label>Start Date</mat-label>
+                  <input
+                    type="date"
+                    autocomplete="off"
+                    matInput
+                    [ngModel]="fromDateFilter | date: 'yyyy-MM-dd'"
+                    (ngModelChange)="dateChange($event, 'from')"
+                  />
+                </mat-form-field>
+              </div>
+              <div fxLayout fxLayoutAlign="space-between center">
+                <mat-form-field fxFlex="49" appearance="fill">
+                  <mat-label>End Time</mat-label>
+                  <input
+                    type="time"
+                    autocomplete="off"
+                    [(ngModel)]="toTime"
+                    matInput
+                    (change)="timeChange($event, 'to')"
+                  />
+                </mat-form-field>
+
+                <mat-form-field
+                  fxFlex="49"
+                  appearance="fill"
+                  [ngClass]="{
+                    'is-invalid': _invalidDate
+                  }"
+                >
+                  <mat-label>End Date</mat-label>
+                  <input
+                    type="date"
+                    autocomplete="off"
+                    matInput
+                    [max]="maxDate"
+                    [ngModel]="toDateFilter | date: 'yyyy-MM-dd'"
+                    (ngModelChange)="dateChange($event, 'to')"
+                  />
+                </mat-form-field>
+              </div>
+              <mat-form-field appearance="fill" *ngIf="!_maxLimit">
+                <mat-label>Select Custom Date</mat-label>
+                <mat-select (selectionChange)="changeCustomDate($event)" [(ngModel)]="selectedCustomDate">
+                  <mat-option *ngFor="let type of customDateType; let i = index" [value]="type">
+                    {{ type }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field appearance="fill" *ngIf="_maxLimit">
+                <mat-label>Select Custom Date</mat-label>
+                <mat-select (selectionChange)="changeCustomDate($event)" [(ngModel)]="selectedCustomDate">
+                  <mat-option *ngFor="let type of customDateTypeLimit; let i = index" [value]="type">
+                    {{ type }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+              <div class="d-flex align-items-center my-3" *ngIf="_invalidLimit && !exporting">
+                <mat-icon>info</mat-icon>
+                <div class="ms-2">
+                  The end date should not exceed one day before the current date when performing a mass download of
+                  report.
+                </div>
+              </div>
+              <button
+                [disabled]="!selectedVehicle?.length || _invalidDate || showSpinner || exporting || _invalidLimit"
+                [class]="showSpinner ? 'bck-btn no-event' : 'bck-btn'"
+                mat-raised-button
+                color="primary"
+                (click)="
+                  !_maxLimit
+                    ? getReport(from, to)
+                    : showModal()
+                "
+              >
+                <div style="display: flex; align-items: center; justify-content: center">
+                  <span>{{
+                    !_maxLimit
+                      ? 'Submit'
+                      : 'Export From Warehouse'
+                  }}</span>
+                  <mat-icon *ngIf="showSpinner || exporting">
+                    <mat-spinner diameter="20"></mat-spinner>
+                  </mat-icon>
+                </div>
+              </button>
+            </div>
+            <!-- Mobile Side Section -->
+            <div
+              *ngIf="mobileDevice"
+              class="custom-draggable-div"
+              style="display: flex; justify-content: center; width: 100%; z-index: 20; margin-top: 0.5em"
+            >
+              <img [src]="'assets/desktop-dropdown.svg'" />
+            </div>
+            <div *ngIf="!reportIsActive || !mobileDevice" class="mobile-view">
+              <div fxLayout="column" class="report-side">
+                <h3>Select Vehicle</h3>
+                <mat-form-field>
+                  <mat-select
+                    #matSelect_
+                    placeholder="Vehicle"
+                    [(ngModel)]="selectedVehicle"
+                    (selectionChange)="handleVehicleSelect($event)"
+                    [disabled]="allVeh?.length ? false : true"
+                    multiple
+                  >
+                    <mat-select-trigger>
+                      <mat-chip-list>
+                        <mat-chip *ngFor="let item of stripedObjValue; let i = index" [removable]="true">
+                          {{ item }}
+                          <mat-icon matChipRemove (click)="dropItem(i)">cancel</mat-icon>
+                        </mat-chip>
+                      </mat-chip-list>
+                      <span class="more mt-2" *ngIf="vehicleItems.length > 4">
+                        & {{ vehicleItems.length - 4 }} {{ vehicleItems.length - 4 <= 1 ? 'other' : 'others' }}
+                      </span>
+                    </mat-select-trigger>
+                    <div class="search-option">
+                      <mat-icon class="search-icon" matPrefix>search</mat-icon>
+                      <input #text_ matInput class="search-input" type="text_" />
+                      <mat-icon matSuffix class="clear-icon cursor" (click)="text_.value = ''; matSelect_.close()"
+                        >clear
+                      </mat-icon>
+                    </div>
+                    <mat-option #allSelected_ (click)="toggleAllSelection_()" [value]="0">All</mat-option>
+                    <mat-option
+                      *ngFor="let vehicle of allVeh"
+                      (click)="toggleOne(allSelected_, select_)"
+                      [class.hide]="
+                        text_.value !== '' && vehicle?.name.toLowerCase().indexOf(text_.value.toLowerCase()) == -1
+                      "
+                      [value]="vehicle"
+                    >
+                      {{ vehicle?.name ? vehicle.name : 'Vehicle - undefined' }}</mat-option
+                    >
+                  </mat-select>
+                </mat-form-field>
+                <div fxLayout fxLayoutAlign="space-between center">
+                  <mat-form-field fxFlex="49" appearance="fill">
+                    <mat-label>Start Time</mat-label>
+                    <input
+                      type="time"
+                      autocomplete="off"
+                      matInput
+                      [(ngModel)]="fromTime"
+                      (change)="timeChange($event, 'from')"
+                    />
+                  </mat-form-field>
+
+                  <mat-form-field fxFlex="49" appearance="fill">
+                    <mat-label>Start Date</mat-label>
+                    <input
+                      type="date"
+                      autocomplete="off"
+                      matInput
+                      [ngModel]="fromDateFilter | date: 'yyyy-MM-dd'"
+                      (ngModelChange)="dateChange($event, 'from')"
+                    />
+                  </mat-form-field>
+                </div>
+                <div fxLayout fxLayoutAlign="space-between center">
+                  <mat-form-field fxFlex="49" appearance="fill">
+                    <mat-label>End Time</mat-label>
+                    <input
+                      type="time"
+                      autocomplete="off"
+                      [(ngModel)]="toTime"
+                      matInput
+                      (change)="timeChange($event, 'to')"
+                    />
+                  </mat-form-field>
+                  <mat-form-field
+                    fxFlex="49"
+                    appearance="fill"
+                    [ngClass]="{
+                      'is-invalid': _invalidDate
+                    }"
+                  >
+                    <mat-label>End Date</mat-label>
+                    <input
+                      type="date"
+                      autocomplete="off"
+                      matInput
+                      [max]="maxDate"
+                      [ngModel]="toDateFilter | date: 'yyyy-MM-dd'"
+                      (ngModelChange)="dateChange($event, 'to')"
+                    />
+                  </mat-form-field>
+                </div>
+                <mat-form-field appearance="fill" *ngIf="!_maxLimit">
+                  <mat-label>Select Custom Date</mat-label>
+                  <mat-select (selectionChange)="changeCustomDate($event)" [(ngModel)]="selectedCustomDate">
+                    <mat-option *ngFor="let type of customDateType; let i = index" [value]="type">
+                      {{ type }}
+                    </mat-option>
+                  </mat-select>
+                </mat-form-field>
+
+                <mat-form-field appearance="fill" *ngIf="_maxLimit">
+                  <mat-label>Select Custom Date</mat-label>
+                  <mat-select (selectionChange)="changeCustomDate($event)" [(ngModel)]="selectedCustomDate">
+                    <mat-option *ngFor="let type of customDateTypeLimit; let i = index" [value]="type">
+                      {{ type }}
+                    </mat-option>
+                  </mat-select>
+                </mat-form-field>
+                <button
+                  [disabled]="!selectedVehicle?.length || _invalidDate || showSpinner || exporting || _invalidLimit"
+                  [class]="showSpinner ? 'bck-btn no-event' : 'bck-btn'"
+                  mat-raised-button
+                  color="primary"
+                  (click)="!_maxLimit ? getReport(from, to) : showModal()"
+                >
+                  <div style="display: flex; align-items: center; justify-content: center">
+                    <!-- <span>{{ !_maxLimit ? 'Submit' : 'Export to Excel' }}</span> -->
+                    <span>{{ !_maxLimit ? 'Submit' : 'Export from Warehouse' }}</span>
+                    <mat-icon *ngIf="showSpinner || exporting">
+                      <mat-spinner diameter="20"></mat-spinner>
+                    </mat-icon>
+                  </div>
+                </button>
+              </div>
+            </div>
+            <div *ngIf="reportIsActive || !mobileDevice" class="report-main" style="zoom: 81%">
+              <div
+                *ngIf="!mobileDevice"
+                class="custom-draggable-div"
+                style="display: flex; justify-content: center; width: 100%; z-index: 20; margin-top: 0.5em"
+              >
+                <img [src]="'assets/desktop-dropdown.svg'" />
+              </div>
+              <div fxLayout="row" fxLayoutAlign="space-between space-between">
+                <h3>
+                  {{
+                    reportType === 'p-report'
+                      ? 'Parking Report'
+                      : reportType === 'idle-report'
+                      ? 'Idle Report'
+                      : reportType === 'daily-report'
+                      ? 'Daily Summary Report'
+                      : 'General Summary Report'
+                  }}
+                </h3>
+                <ng-container *ngIf="reportType == 's-report' || reportType == 'p-report'">
+                  <div style="display: flex">
+                    <div
+                      (click)="_maxLimit ? showModal() : downloadReport()"
+                      [class]="
+                        !selectedVehicle?.length && !_maxLimit
+                          ? 'export exporting'
+                          : exporting
+                          ? 'export exporting'
+                          : selectedVehicle?.length && !_invalidLimit
+                          ? 'export cursor-p'
+                          : _invalidLimit
+                          ? 'export exporting'
+                          : 'export cursor-p'
+                      "
+                    >
+                      <img
+                        style="margin-right: 10px"
+                        [src]="
+                          !selectedVehicle?.length && !_maxLimit
+                            ? 'assets/report-export-disabled.svg'
+                            : exporting
+                            ? 'assets/report-export-disabled.svg'
+                            : _invalidLimit
+                            ? 'assets/report-export-disabled.svg'
+                            : selectedVehicle?.length && !_invalidLimit
+                            ? 'assets/report-export.svg'
+                            : 'assets/report-export.svg'
+                        "
+                      />
+                      <h3 *ngIf="!mobileDevice && !_maxLimit">
+                        {{ exporting ? 'Exporting To Excel' : 'Export To Excel' }}
+                      </h3>
+                      <h3 *ngIf="!mobileDevice && _maxLimit">
+                        {{ exporting ? 'Exporting From Warehouse' : 'Export From Warehouse' }}
+                      </h3>
+                    </div>
+                    <img
+                      (click)="resetReportState(true)"
+                      *ngIf="mobileDevice"
+                      src="assets/reset-report.svg"
+                      style="margin-left: 10px"
+                    />
+                  </div>
+                </ng-container>
+                <ng-container *ngIf="reportType == 'idle-report' || reportType == 'daily-report'">
+                  <div style="display: flex">
+                    <div
+                      (click)="_maxLimit ? showModal() : exportToExcel()"
+                      [class]="
+                        !reports?.length && !_maxLimit
+                          ? 'export exporting'
+                          : exporting
+                          ? 'export exporting'
+                          : selectedVehicle?.length && !_invalidLimit
+                          ? 'export cursor-p'
+                          : _invalidLimit
+                          ? 'export exporting'
+                          : 'export cursor-p'
+                      "
+                    >
+                      <img
+                        style="margin-right: 10px"
+                        [src]="
+                          !reports?.length && !_maxLimit
+                            ? 'assets/report-export-disabled.svg'
+                            : exporting
+                            ? 'assets/report-export-disabled.svg'
+                            : _invalidLimit
+                            ? 'assets/report-export-disabled.svg'
+                            : reports?.length && !_invalidLimit
+                            ? 'assets/report-export.svg'
+                            : 'assets/report-export.svg'
+                        "
+                      />
+                      <h3 *ngIf="!mobileDevice && !_maxLimit">Export To Excel</h3>
+                      <h3 *ngIf="!mobileDevice && _maxLimit">
+                        {{ exporting ? 'Exporting From Warehouse' : 'Export From Warehouse' }}
+                      </h3>
+                    </div>
+                    <img
+                      (click)="resetReportState(true)"
+                      *ngIf="mobileDevice"
+                      src="assets/reset-report.svg"
+                      style="margin-left: 10px"
+                    />
+                  </div>
+                </ng-container>
+                <!-- <ng-container *ngIf="reportType == 'daily-report'">
+                  <div style="display: flex">
+                    <div
+                      (click)="_maxLimit ? _downloadGenSumReport() : exportToExcel()"
+                      [class]="
+                        !reports?.length && !_maxLimit
+                          ? 'export exporting'
+                          : exporting
+                          ? 'export exporting'
+                          : selectedVehicle?.length && !_invalidLimit
+                          ? 'export cursor-p'
+                          : _invalidLimit
+                          ? 'export exporting'
+                          : 'export cursor-p'
+                      "
+                    >
+                      <img
+                        style="margin-right: 10px"
+                        [src]="
+                          !reports?.length && !_maxLimit
+                            ? 'assets/report-export-disabled.svg'
+                            : exporting
+                            ? 'assets/report-export-disabled.svg'
+                            : _invalidLimit
+                            ? 'assets/report-export-disabled.svg'
+                            : reports?.length && !_invalidLimit
+                            ? 'assets/report-export.svg'
+                            : 'assets/report-export.svg'
+                        "
+                      />
+                      <h3 *ngIf="!mobileDevice && !_maxLimit">Export To Excel</h3>
+                      <h3 *ngIf="!mobileDevice && _maxLimit">
+                        {{ exporting ? 'Exporting to BoldBI' : 'Export to BoldBI' }}
+                      </h3>
+                    </div>
+                    <img
+                      (click)="resetReportState(true)"
+                      *ngIf="mobileDevice"
+                      src="assets/reset-report.svg"
+                      style="margin-left: 10px"
+                    />
+                  </div>
+                </ng-container> -->
+              </div>
+              <ng-container *ngIf="showSpinner">
+                <app-loadingbar-bubble></app-loadingbar-bubble>
+              </ng-container>
+              <ng-container *ngIf="!showSpinner && (!reports || reports.length === 0)">
+                <div style="height: calc(100% - 64px)" fxLayout="column" class="pt-5" fxLayoutAlign="initial center">
+                  <img src="assets/no-data.svg" />
+                  <label class="f12 text-grey pt-4">No data found</label>
+                </div>
+              </ng-container>
+              <div
+                [ngStyle]="{ height: dynamicHeight ? 350 + 'px' : 'initial' }"
+                style="overflow: auto"
+                *ngIf="
+                  !showSpinner &&
+                  (reportType == 'p-report' || reportType == 'idle-report') &&
+                  (reports || reports?.length !== 0)
+                "
+              >
+                <div *ngFor="let report of reports; first as isFirst; let i = index" class="veh-accordion">
+                  <mat-expansion-panel
+                    [expanded]="isFirst ? true : false"
+                    (opened)="panelOpenState = true"
+                    (closed)="panelOpenState = false"
+                  >
+                    <mat-expansion-panel-header>
+                      <mat-panel-title>
+                        <span
+                          *ngIf="reportType === 'p-report' || reportType == 'idle-report'"
+                          style="margin-right: 5px"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            xmlns:xlink="http://www.w3.org/1999/xlink"
+                            version="1.1"
+                            id="Capa_1"
+                            x="0px"
+                            y="0px"
+                            width="10px"
+                            style="enable-background: new 0 0 293.334 293.334"
+                            xml:space="preserve"
+                            viewBox="7.85 5.6 64.3 148.8"
+                          >
+                            <g>
+                              <path
+                                [style]="
+                                  'fill:' + report.color + ';stroke:#000000a3;fill-opacity: 0.8;stroke-width: 5.3px;'
+                                "
+                                d="M 15 10    C 30 5, 50 5, 65 10    V 35     M 15 10    V 35    H 65     M 25 35    V 42.5     M 55 35    V 42.5     M 10 45    V 150    C 20 155, 60 155, 70 150   H 70    V 45    C 60 40, 30 40, 10 45    M 10 140   Q 7 132.5 10 125    M 70 125   Q 73 132.5 70 140     M 70 100   Q 73 107.5 70 115    M 10 100   Q 7 107.5 10 115    M 70 75   Q 73 82.5 70 90    M 10 75   Q 7 82.5 10 90    M 10 50   Q 7 62.5 10 65    M 70 50   Q 73 62.5 70 65    M 65 15   Q 68 22.5 65 30    M 15 15   Q 12 22.5 15 30"
+                              />
+                            </g>
+                          </svg>
+                        </span>
+                        {{ report.vehicleNo }}
+                      </mat-panel-title>
+                    </mat-expansion-panel-header>
+                    <ng-container
+                      *ngIf="reportType == 'p-report' || reportType == 'idle-report'; then thenTemplate"
+                    ></ng-container>
+
+                    <ng-template #thenTemplate>
+                      <ng-container *ngIf="!showSpinner && (!report.reports || report.reports.length == 0)">
+                        <div
+                          style="height: calc(100% - 64px)"
+                          fxLayout="column"
+                          class="p-4"
+                          fxLayoutAlign="initial center"
+                        >
+                          <!-- <img src="assets/no-data.svg" /> -->
+                          <label class="f12 text-grey pt-4">No data available.</label>
+                        </div>
+                      </ng-container>
+
+                      <table
+                        style="width: 100%"
+                        mat-table
+                        [dataSource]="report.reportDSource"
+                        *ngIf="!showSpinner && report.reports.length !== 0"
+                      >
+                        <ng-container matColumnDef="s/n">
+                          <th mat-header-cell *matHeaderCellDef>s/n</th>
+                          <td mat-cell *matCellDef="let element; let i = index">
+                            {{ i + 1 }}
+                          </td>
+                        </ng-container>
+
+                        <ng-container matColumnDef="startTime">
+                          <th mat-header-cell *matHeaderCellDef>
+                            {{ 'Start Date/Time' }}
+                          </th>
+                          <td mat-cell *matCellDef="let element">
+                            {{ time.formatDate(element.start_date, false) }}
+                          </td>
+                        </ng-container>
+
+                        <ng-container matColumnDef="startOdometer">
+                          <th mat-header-cell *matHeaderCellDef>Odometer</th>
+                          <td mat-cell *matCellDef="let element">
+                            {{ ((element.odometer / 1000).toFixed(2) | number) + 'Km' }}
+                          </td>
+                        </ng-container>
+
+                        <ng-container matColumnDef="address">
+                          <th mat-header-cell *matHeaderCellDef>Address</th>
+                          <td mat-cell *matCellDef="let element">{{ element.address }}</td>
+                        </ng-container>
+
+                        <ng-container matColumnDef="endTime">
+                          <th mat-header-cell *matHeaderCellDef>End Date/Time</th>
+                          <td mat-cell *matCellDef="let element">{{ time.formatDate(element.end_date) }}</td>
+                        </ng-container>
+
+                        <ng-container matColumnDef="duration">
+                          <th mat-header-cell *matHeaderCellDef>Duration</th>
+                          <td mat-cell *matCellDef="let element">{{ element.duration_in_hms }}</td>
+                        </ng-container>
+
+                        <ng-container matColumnDef="engineHours">
+                          <th mat-header-cell *matHeaderCellDef>Engine Hours</th>
+                          <td mat-cell *matCellDef="let element">{{ formatMilliseconds(element.engineHours) }}</td>
+                        </ng-container>
+
+                        <ng-container matColumnDef="coordinates">
+                          <th mat-header-cell *matHeaderCellDef>Coordinates</th>
+                          <td mat-cell *matCellDef="let element">
+                            Lat: {{ element.latitude.toFixed(3) }}, Long: {{ element.longitude.toFixed(3) }}
+                            <mat-icon
+                              class="copy-icon"
+                              matTooltip="Copy coordinates"
+                              (click)="copyCoord(element.latitude, element.longitude)"
+                              (mouseover)="disableClickHandler(true)"
+                              (mouseout)="disableClickHandler(false)"
+                            >
+                              content_copy
+                            </mat-icon>
+                          </td>
+                        </ng-container>
+
+                        <tr
+                          class="report-header-row"
+                          mat-header-row
+                          *matHeaderRowDef="displayedColumns; sticky: true"
+                        ></tr>
+                        <tr
+                          (click)="
+                            (reportType === 'p-report' || reportType == 'idle-report') && isFocused
+                              ? rowClick(report, row, rowIndex, i)
+                              : null
+                          "
+                          [id]="i.toString() + rowIndex.toString() + row.deviceid"
+                          [style]="row.clicked ? 'background-color: #FFEFBB;' : ''"
+                          mat-row
+                          *matRowDef="let row; let rowIndex = index; columns: displayedColumns"
+                        ></tr>
+                      </table>
+                    </ng-template>
+                  </mat-expansion-panel>
+                </div>
+              </div>
+              <ng-container *ngIf="!showSpinner && reportType == 's-report' && (reports || reports?.length !== 0)">
+                <div [ngStyle]="{ height: dynamicHeight ? dynamicHeight + 'px' : 'initial' }" style="overflow: auto">
+                  <div class="table-wrap">
+                    <table style="width: 100%" mat-table [dataSource]="dataSource">
+                      <ng-container
+                        *ngFor="let disCol of _displayedColumns; let colIndex = index; let last = last"
+                        [matColumnDef]="disCol"
+                      >
+                        <th mat-header-cell *matHeaderCellDef>
+                          {{ disCol }}
+                        </th>
+                        <ng-container *ngIf="colIndex === 0">
+                          <td mat-cell *matCellDef="let element; let i = index">
+                            {{ i + 1 }}
+                          </td>
+                        </ng-container>
+
+                        <ng-container *ngIf="disCol == 'reg no'">
+                          <td mat-cell *matCellDef="let element">
+                            {{
+                              getVehicleNo(element['deviceid']).name == '' ? '' : getVehicleNo(element['deviceid']).name
+                            }}
+                          </td>
+                        </ng-container>
+                        <ng-container *ngIf="disCol == 'name'">
+                          <td mat-cell *matCellDef="let element">
+                            {{
+                              getVehicleNo(element['deviceid']).driver.name == ''
+                                ? '---'
+                                : getVehicleNo(element['deviceid']).driver.name
+                            }}
+                          </td>
+                        </ng-container>
+                        <ng-container *ngIf="disCol == 'phone no'">
+                          <td mat-cell *matCellDef="let element">
+                            {{
+                              getVehicleNo(element['deviceid']).driver.mobile == ''
+                                ? '---'
+                                : getVehicleNo(element['deviceid']).driver.mobile
+                            }}
+                          </td>
+                        </ng-container>
+                        <ng-container *ngIf="disCol == 'distance(km)'">
+                          <td mat-cell *matCellDef="let element">
+                            {{
+                              element.distance == null || element.distance < 0
+                                ? 'Invalid'
+                                : (element.distance / 1000).toFixed(2) + 'Km'
+                            }}
+                          </td>
+                        </ng-container>
+                        <ng-container *ngIf="disCol == 'odometer start(km)'"
+                          >1
+                          <td mat-cell *matCellDef="let element">
+                            {{ ((element.odometer_start / 1000).toFixed(2) | number) + 'Km' }}
+                          </td>
+                        </ng-container>
+                        <ng-container *ngIf="disCol == 'odometer end(km)'">
+                          <td mat-cell *matCellDef="let element">
+                            {{ ((element.odometer_end / 1000).toFixed(2) | number) + 'Km' }}
+                          </td>
+                        </ng-container>
+                        <ng-container *ngIf="disCol == 'average speed(kmph)'">
+                          <td mat-cell *matCellDef="let element">
+                            {{
+                              element.avg_speed == null
+                                ? 'Invalid'
+                                : misc.speedConverter(element.avg_speed, misc.defaultSettings?.distance) + 'Kmph'
+                            }}
+                          </td>
+                        </ng-container>
+                        <ng-container *ngIf="disCol == 'max speed(kmph)'">
+                          <td mat-cell *matCellDef="let element">
+                            {{ misc.speedConverter(element.max_speed) }}
+                            {{ misc.defaultSettings.distance === 'miles' ? 'mph' : 'kmph' }}
+                          </td>
+                        </ng-container>
+                        <td mat-cell *matCellDef="let element">
+                          {{ element[concatColumnString(disCol)] }}
+                        </td>
+                      </ng-container>
+                      <tr mat-header-row *matHeaderRowDef="_displayedColumns"></tr>
+                      <tr
+                        [id]="rowIndex.toString() + rowIndex.toString() + row.deviceid"
+                        [style]="row.clicked ? 'background-color: #FFEFBB;' : ''"
+                        mat-row
+                        *matRowDef="let row; let rowIndex = index; columns: _displayedColumns"
+                      ></tr>
+                      <!-- Row shown when there is no matching data. -->
+                    </table>
+                  </div>
+                </div>
+              </ng-container>
+              <ng-container *ngIf="!showSpinner && reportType == 'daily-report' && (reports || reports?.length !== 0)">
+                <div [ngStyle]="{ height: dynamicHeight ? dynamicHeight + 'px' : 'initial' }" style="overflow: auto">
+                  <div class="table-wrap">
+                    <table style="width: 100%" mat-table [dataSource]="dataSource">
+                      <ng-container
+                        *ngFor="let disCol of dailySumDisplayedColumns; let colIndex = index; let last = last"
+                        [matColumnDef]="disCol"
+                      >
+                        <th mat-header-cell *matHeaderCellDef>
+                          {{ disCol }}
+                        </th>
+                        <ng-container *ngIf="colIndex === 0">
+                          <td mat-cell *matCellDef="let element; let i = index">
+                            {{ i + 1 }}
+                          </td>
+                        </ng-container>
+
+                        <ng-container *ngIf="disCol == 'reg no'">
+                          <td mat-cell *matCellDef="let element">
+                            {{
+                              getVehicleNo(element['deviceid']).name == '' ? '' : getVehicleNo(element['deviceid']).name
+                            }}
+                          </td>
+                        </ng-container>
+                        <ng-container *ngIf="disCol == 'name'">
+                          <td mat-cell *matCellDef="let element">
+                            {{
+                              getVehicleNo(element['deviceid']).driver.name == ''
+                                ? '---'
+                                : getVehicleNo(element['deviceid']).driver.name
+                            }}
+                          </td>
+                        </ng-container>
+                        <ng-container *ngIf="disCol == 'day'">
+                          <td mat-cell *matCellDef="let element">
+                            {{ element['the_date'] ? extractDate(element['the_date']) : '---' }}
+                          </td>
+                        </ng-container>
+                        <ng-container *ngIf="disCol == 'phone no'">
+                          <td mat-cell *matCellDef="let element">
+                            {{
+                              getVehicleNo(element['deviceid']).driver.mobile == ''
+                                ? '---'
+                                : getVehicleNo(element['deviceid']).driver.mobile
+                            }}
+                          </td>
+                        </ng-container>
+                        <ng-container *ngIf="disCol == 'distance(km)'">
+                          <td mat-cell *matCellDef="let element">
+                            {{
+                              element.distance == null || element.distance < 0
+                                ? 'Invalid'
+                                : (element.distance / 1000).toFixed(2) + 'Km'
+                            }}
+                          </td>
+                        </ng-container>
+                        <ng-container *ngIf="disCol == 'odometer start(km)'"
+                          >1
+                          <td mat-cell *matCellDef="let element">
+                            {{ ((element.odometer_start / 1000).toFixed(2) | number) + 'Km' }}
+                          </td>
+                        </ng-container>
+                        <ng-container *ngIf="disCol == 'odometer end(km)'">
+                          <td mat-cell *matCellDef="let element">
+                            {{ ((element.odometer_end / 1000).toFixed(2) | number) + 'Km' }}
+                          </td>
+                        </ng-container>
+                        <ng-container *ngIf="disCol == 'average speed(kmph)'">
+                          <td mat-cell *matCellDef="let element">
+                            {{
+                              element.avg_speed == null
+                                ? 'Invalid'
+                                : misc.speedConverter(element.avg_speed, misc.defaultSettings?.distance) + 'Kmph'
+                            }}
+                          </td>
+                        </ng-container>
+                        <ng-container *ngIf="disCol == 'max speed(kmph)'">
+                          <td mat-cell *matCellDef="let element">
+                            {{ misc.speedConverter(element.max_speed) }}
+                            {{ misc.defaultSettings.distance === 'miles' ? 'mph' : 'kmph' }}
+                          </td>
+                        </ng-container>
+                        <td mat-cell *matCellDef="let element">
+                          {{ element[concatColumnString(disCol)] }}
+                        </td>
+                      </ng-container>
+                      <tr mat-header-row *matHeaderRowDef="dailySumDisplayedColumns"></tr>
+                      <tr
+                        [id]="rowIndex.toString() + rowIndex.toString() + row.deviceid"
+                        [style]="row.clicked ? 'background-color: #FFEFBB;' : ''"
+                        mat-row
+                        *matRowDef="let row; let rowIndex = index; columns: dailySumDisplayedColumns"
+                      ></tr>
+                      <!-- Row shown when there is no matching data. -->
+                    </table>
+                  </div>
+                </div>
+              </ng-container>
+            </div>
+          </div>
+        </div>
+      </div>
+    </mat-drawer-content>
+  </mat-drawer-container>
+</div>
+
+<div class="modal fade" id="warehouse-modal" role="dialog" #warehouseModal>
+  <div class="modal-dialog modal-wrapper">
+    <div class="modal-content-wrap">
+      <div class="modal-body">
+        <div class="header-top d-flex justify-content-end align-items-center px-4 py-3">
+          <div (click)="hideModal()">
+            <mat-icon data-bs-dismiss="modal" class="cursor" #closeBtn>close</mat-icon>
+          </div>
+        </div>
+        <div class="container">
+          <div class="pb-3 px-4">
+            <div class="center">
+              <div class="d-flex justify-content-center my-4">
+                <h3>Enter the following details</h3>
+              </div>
+              <form [formGroup]="reportForm">
+                <div>
+                  <div class="w-full input">
+                    <label>Report Name</label>
+                    <input type="text" placeholder="Enter report name" formControlName="reportName" />
+                  </div>
+                </div>
+                <div class="input">
+                  <label class="mb-2">Recipient Email(s)</label>
+                  <div
+                    class="mat-chip-wrapper"
+                    [ngClass]="{
+                      'is-invalid':
+                        reportForm.controls['recipientEmails'].hasError('required') &&
+                        reportForm.controls['recipientEmails'].touched
+                    }"
+                  >
+                    <mat-chip-list #chipList>
+                      <mat-chip *ngFor="let chip of emails" [selectable]="selectable" (removed)="remove(chip)">
+                        {{ chip }}
+                        <mat-icon matChipRemove>cancel</mat-icon>
+                      </mat-chip>
+                      <input
+                        placeholder="Enter recipient email(s)..."
+                        [matChipInputFor]="chipList"
+                        formControlName="recipientEmails"
+                        [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
+                        (matChipInputTokenEnd)="add($event)"
+                        [ngClass]="{
+                          'is-invalid':
+                            reportForm.controls['recipientEmails'].hasError('required') &&
+                            reportForm.controls['recipientEmails'].touched
+                        }"
+                        [style.display]="!exporting ? 'block' : 'none'"
+                      />
+                    </mat-chip-list>
+                  </div>
+                  <div style="color: #243040" class="d-flex align-items-center my-2">
+                    <mat-icon>info</mat-icon>
+                    <div class="ms-2">Kindly press the 'Enter' key after inputting your email address.</div>
+                  </div>
+                </div>
+                <div class="d-flex justify-content-center align-items-center pt-3 pb-5">
+                  <button
+                    type="button"
+                    mat-flat-button
+                    class="me-3"
+                    (click)="_requestWarehouseReport()"
+                    [disabled]="exporting || !reportForm.valid"
+                  >
+                    Export from Warehouse <mat-spinner diameter="20" *ngIf="exporting"></mat-spinner>
+                  </button>
+                  <button
+                    type="button"
+                    mat-stroked-button
+                    class="btn--danger"
+                    data-bs-dismiss="modal"
+                    (click)="hideModal()"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="close-info-modal" role="dialog" #closeInfoModal>
+  <div class="modal-dialog modal-wrapper">
+    <div class="modal-content-wrap">
+      <div class="modal-body">
+        <div class="header-top d-flex justify-content-end align-items-center px-4 py-3">
+          <div (click)="hideModal('close-info')">
+            <mat-icon data-bs-dismiss="modal" class="cursor" #closeBtn>close</mat-icon>
+          </div>
+        </div>
+        <div class="container">
+          <div class="pb-3 px-4">
+            <div class="center">
+              <p class="f30 bold-text text-center">
+                <span class="block sm-txt normal-text"
+                  >This report will be processed and sent to your email within the next 30 minutes.
+                  <br />
+                  You can view information about this report by clicking on the following link.
+                  <a [routerLink]="'/schedules/view-warehouse-reports'">View Report Info</a>
+                </span>
+              </p>
+              <div class="d-flex justify-content-center align-items-center pt-3 pb-5">
+                <button type="button" mat-flat-button class="me-3" (click)="hideModal('close-info')">Close</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

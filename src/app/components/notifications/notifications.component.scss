@@ -1,0 +1,17 @@
+.n-container {
+  max-height: 400px;
+  .all-notifications {
+    max-height: 312px;
+    overflow: auto;
+  }
+  .no-notifications {
+    width: 300px;
+    padding: 10px 0;
+  }
+}
+
+.notify-align {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+}

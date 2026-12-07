@@ -1,0 +1,70 @@
+::ng-deep .mat-bottom-sheet-container {
+  // border-radius: 15px 15px 0 0;
+  // background-color: #222F42;
+  padding: 0;
+  background: transparent !important;
+  box-shadow: none;
+  max-height: 95vh !important;
+  overflow: hidden;
+  transform: scaleY(0); // *squish*
+}
+
+.in-drawer-lt {
+  border-radius: 15px 15px 0 0;
+  background-color: #fff;
+}
+
+.section {
+  overflow: hidden;
+  transition: transform 0.3s ease-out; // note that we're transitioning transform, not height!
+  height: auto;
+  transform: scaleY(1); // implicit, but good to specify explicitly
+  transform-origin: top; // keep the top of the element in the same place. this is optional.
+}
+
+.bottom-sheet-back {
+  height: 250px;
+  // background-color: white;
+  overflow: auto;
+  position: relative;
+  background-color: #222f42;
+  border-radius: 15px 15px 0 0;
+}
+
+.bottom-sheet-content {
+  height: 100%;
+  background-color: #fff;
+  border-radius: 15px 15px 0 0;
+}
+
+.up-button {
+  background-color: #222f42;
+  position: absolute;
+  top: 25px;
+  transform: initial !important;
+  z-index: 99;
+  box-shadow: none !important;
+}
+
+.up-icon {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  transform: translate(-50%, 0);
+}
+
+select {
+  border: none;
+  padding: 5px;
+  outline: none;
+  border-radius: 5px;
+}
+
+.date-picker {
+  width: 45px;
+  background: #d7e0e5;
+  border-radius: 3px;
+  height: 25px;
+  outline: none;
+  border: none;
+}

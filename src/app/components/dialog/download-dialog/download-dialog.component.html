@@ -1,0 +1,22 @@
+<div fxLayout fxLayoutAlign="space-between center">
+  <h3 class="m-0 mat-h3" mat-dialog-title>{{ data.title?.toUpperCase() }}</h3>
+  <!-- <button mat-icon-button matDialogClose>
+        <mat-icon>close</mat-icon>
+    </button> -->
+</div>
+
+<!-- DOWNLOAD OPTIONS -->
+<mat-action-list mat-dialog-content>
+  <mat-list-item *ngFor="let type of downloadTypes" (click)="downloadFile(type.id)">
+    <mat-icon mat-list-icon>{{ type.icon }}</mat-icon>
+    <div mat-line>{{ type.value }}</div>
+  </mat-list-item>
+</mat-action-list>
+<!-- <div *ngIf="data.type === 'add'" mat-dialog-actions align="end">
+	<button mat-flat-button [disabled]="!name.valid" (click)="group()">CREATE</button>
+</div>
+
+<div mat-dialog-actions fxLayout fxLayoutGap="10px" fxLayoutAlign="end center">
+	<button mat-button matDialogClose>Cancel</button>
+	<button mat-flat-button color="warn" (click)="success()">Delete</button>
+</div> -->

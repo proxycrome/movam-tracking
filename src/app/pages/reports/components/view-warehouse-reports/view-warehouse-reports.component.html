@@ -1,0 +1,201 @@
+<div id="reports" style="overflow: none" (window:resize)="responsiveDesign()" class="full-h">
+  <app-header
+    [drawer]="drawer"
+    [mobileDevice]="mobileDevice"
+    [notifyCount]="notifyCount"
+    [menuType]="menuType"
+  ></app-header>
+  <mat-drawer-container class="full-w" [hasBackdrop]="mobileDevice ? 'true' : 'false'">
+    <mat-drawer #drawer class="mat-elevation-z" mode="over" autoFocus="false" disableClose="false">
+      <app-side-nav [mobileDevice]="mobileDevice" [misc]="misc"></app-side-nav>
+    </mat-drawer>
+    <div class="container">
+      <p>*NB: All Reports would show reports from 12:00am midnight on the start date till 11:59pm on end date.</p>
+      <div class="bg-white mt-4">
+        <div class="head d-flex align-items-center justify-content-between">
+          <span class="d-flex align-items-center" (click)="gotoBack()"
+            ><mat-icon>arrow_back</mat-icon> View Warehouse Reports List</span
+          >
+        </div>
+        <ng-container *ngIf="isFetching">
+          <app-loading-ripple></app-loading-ripple>
+        </ng-container>
+        <ng-container>
+          <form [formGroup]="reportForm" (ngSubmit)="triggerSearch()" class="p-3 d-flex align-items-center">
+            <div class="search-input me-2 w-250">
+              <span><mat-icon>search</mat-icon></span>
+              <input type="text" placeholder="Search by report name" class="h-45" formControlName="name" />
+            </div>
+            <div class="input w-150 me-2 mt-4">
+              <mat-select class="select h-45" placeholder="Status" formControlName="status">
+                <mat-option disabled selected="" value=""><span>Status</span></mat-option>
+                <mat-option *ngFor="let item of statusItems" [value]="item">
+                  <span>{{ item }}</span>
+                </mat-option>
+              </mat-select>
+            </div>
+            <div class="input w-150 me-2 mt-4">
+              <mat-select class="select h-45" placeholder="Report class" formControlName="reportClass">
+                <mat-option disabled selected="" value=""><span>Report class</span></mat-option>
+                <mat-option *ngFor="let item of reportClasses" [value]="item">
+                  <span>{{ item }}</span>
+                </mat-option>
+              </mat-select>
+            </div>
+            <div class="d-flex align-items-start mt-1">
+              <button mat-flat-button type="submit" class="me-2" [disabled]="fetchingReports">
+                Apply <mat-spinner *ngIf="fetchingReports"></mat-spinner>
+              </button>
+              <button mat-button [matTooltip]="'Reset'" class="h-45" (click)="onRefresh()">
+                <mat-icon>refresh</mat-icon>
+              </button>
+            </div>
+          </form>
+        </ng-container>
+        <ng-container *ngIf="!isFetching && (!reportList || reportList.length === 0)">
+          <div style="height: 100vh" class="d-flex flex-column justify-content-center align-items-center pt-5">
+            <img src="assets/no-data.svg" />
+            <label class="f12 text-grey pt-4">No data found</label>
+          </div>
+        </ng-container>
+        <div class="overflow--wrap _visible" [ngClass]="{ hide: reportList.length == 0 }">
+          <div class="section">
+            <ng-container *ngIf="reportList.length !== 0 && !isFetching">
+              <table mat-table [dataSource]="dataSource" class="custom-table alt">
+                <ng-container matColumnDef="sn">
+                  <th mat-header-cell *matHeaderCellDef>SN</th>
+                  <td mat-cell *matCellDef="let element; let i = index">{{ element.reportId }}</td>
+                </ng-container>
+                <ng-container matColumnDef="report name">
+                  <th mat-header-cell *matHeaderCellDef>Report Name</th>
+                  <td mat-cell *matCellDef="let element">
+                    <span class="wrp-txt">{{ element.reportName }}</span>
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="report type">
+                  <th mat-header-cell *matHeaderCellDef>Report Type</th>
+                  <td mat-cell *matCellDef="let element">
+                    {{ element.reportType }}
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="duration">
+                  <th mat-header-cell *matHeaderCellDef>Duration</th>
+                  <td mat-cell *matCellDef="let element">
+                    {{ element.startDate + ' ' + element.startTime }} - {{ element.endDate + ' ' + element.endTime }}
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="report class">
+                  <th mat-header-cell *matHeaderCellDef>Report Class</th>
+                  <td mat-cell *matCellDef="let element">
+                    {{ element.reportClass }}
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="created at">
+                  <th mat-header-cell *matHeaderCellDef>Created At</th>
+                  <td mat-cell *matCellDef="let element">
+                    {{ element.createdAt | date }}
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="status">
+                  <th mat-header-cell *matHeaderCellDef>Status</th>
+                  <td mat-cell *matCellDef="let element">
+                    {{
+                      element.status == 'completed'
+                        ? 'Completed'
+                        : element.status == 'in-progress'
+                        ? 'In Progress'
+                        : element.status == 'failed'
+                        ? 'Failed'
+                        : 'Pending'
+                    }}
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="action">
+                  <th mat-header-cell *matHeaderCellDef>Action</th>
+                  <td mat-cell *matCellDef="let element; let i = index">
+                    <div
+                      [matMenuTriggerFor]="menu"
+                      *ngIf="
+                        (element.status == 'completed' || element.status == 'failed') &&
+                          element.reportClass == 'on-demand';
+                        else noMenu
+                      "
+                    >
+                      <span class="cursor">
+                        <mat-icon>more_horiz</mat-icon>
+                      </span>
+                      <mat-menu #menu="matMenu">
+                        <ng-container *ngIf="element.status == 'completed' && element.reportClass == 'on-demand'">
+                          <button (click)="onDownload(element)" type="button" mat-menu-item>Download</button>
+                        </ng-container>
+                        <button
+                          *ngIf="element.status == 'failed' && element.reportClass == 'on-demand'"
+                          type="button"
+                          mat-menu-item
+                          data-bs-toggle="modal"
+                          data-bs-target="#retry-report"
+                          (click)="getItemDetails(element.id)"
+                        >
+                          Retry
+                        </button>
+                      </mat-menu>
+                    </div>
+                    <ng-template #noMenu>
+                      <span class="cursor">
+                        <mat-icon>more_horiz</mat-icon>
+                      </span>
+                    </ng-template>
+                  </td>
+                </ng-container>
+                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+              </table>
+            </ng-container>
+            <mat-paginator
+              showFirstLastButton
+              [pageIndex]="currentPage"
+              [pageSize]="pageSize"
+              [pageSizeOptions]="[10, 25, 50, 100]"
+              (page)="pageChanged($event)"
+              class="visibility"
+              [ngClass]="{ hidden: reportList.length == 0 }"
+            ></mat-paginator>
+          </div>
+        </div>
+      </div>
+    </div>
+  </mat-drawer-container>
+</div>
+
+<div class="modal fade" id="retry-report" role="dialog">
+  <div class="modal-dialog modal-wrapper">
+    <div class="modal-content-wrap">
+      <div class="modal-body">
+        <div class="header-top d-flex justify-content-end align-items-center px-4 py-3">
+          <mat-icon data-bs-dismiss="modal" class="cursor" #closebtn2>close</mat-icon>
+        </div>
+        <div class="container">
+          <div class="pb-3">
+            <div class="center">
+              <div class="d-flex justify-content-center my-4">
+                <img src="assets/info-ico.svg" alt="info" />
+              </div>
+              <div class="block">
+                <p class="f30 bold-text mb-0">
+                  Retry Failed Report
+                  <span class="block sm-txt normal-text">Are you sure you want to retry this failed report?</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex justify-content-center align-items-center pt-3 pb-5">
+          <button type="button" mat-flat-button class="me-3" [disabled]="isBusy" (click)="retryReport()">
+            Retry <mat-spinner *ngIf="isBusy"></mat-spinner>
+          </button>
+          <button mat-stroked-button class="btn--danger" data-bs-dismiss="modal">No</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

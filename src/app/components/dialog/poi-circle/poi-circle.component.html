@@ -1,0 +1,22 @@
+<h1 mat-dialog-title fxLayout fxLayoutAlign="space-between center">
+  <span>
+    {{ data.type === 'add' ? 'ADD POI' : 'UPDATE POI' }}
+  </span>
+  <button mat-icon-button matDialogClose>
+    <mat-icon>close</mat-icon>
+  </button>
+</h1>
+
+<div mat-dialog-content fxLayout>
+  <mat-form-field fxFlex="100">
+    <mat-label>Enter POI Name</mat-label>
+    <input matInput autocomplete="off" [(ngModel)]="data.name" />
+  </mat-form-field>
+</div>
+
+<div mat-dialog-actions fxLayout fxLayoutAlign="end center">
+  <button mat-button mat-dialog-close="undo">{{ data.type === 'add' ? 'REMOVE' : 'CANCEL' }}</button>
+  <button mat-flat-button [disabled]="!data.name" [mat-dialog-close]="data.name" color="primary">
+    {{ data.type === 'add' ? 'ADD' : 'UPDATE' }}
+  </button>
+</div>

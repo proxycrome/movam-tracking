@@ -1,0 +1,334 @@
+<div id="main-layout" style="overflow: none" (window:resize)="responsiveDesign()" class="full-h">
+  <app-header [drawer]="drawer" [mobileDevice]="mobileDevice" [notifyCount]="notifyCount"></app-header>
+  <app-loading-ripple *ngIf="isFetching"></app-loading-ripple>
+  <mat-drawer-container class="full-w" [hasBackdrop]="mobileDevice ? 'true' : 'false'">
+    <mat-drawer #drawer class="mat-elevation-z" mode="over" autoFocus="false" disableClose="false">
+      <app-side-nav [mobileDevice]="mobileDevice" [misc]="misc"></app-side-nav>
+    </mat-drawer>
+    <ng-container *ngIf="!isFetching">
+      <div class="container">
+        <div class="bg-white w-900 mt-4">
+          <div class="head d-flex align-items-center justify-content-between">
+            <span class="d-flex align-items-center" (click)="gotoRoute()"
+              ><mat-icon>arrow_back</mat-icon> Edit Trip</span
+            >
+          </div>
+          <div class="section">
+            <mat-card>
+              <mat-card-content>
+                <!-- <ng-container>
+                        <app-loading-ripple></app-loading-ripple>
+                      </ng-container> -->
+                <form [formGroup]="tripsForm" (ngSubmit)="onUpdateTrip()">
+                  <div class="scroll-panel pt-4 px-4">
+                    <div class="form-wrap">
+                      <h5 class="bold">Trip Detail</h5>
+                      <div class="grid grid--1fr--1fr grid-gap-15">
+                        <div class="input">
+                          <label class="mb-2">Trip Id (optional)</label>
+                          <input type="text" formControlName="tripId" />
+                        </div>
+                        <app-custom-select
+                          label="Trip Type"
+                          placeholder="Select trip type"
+                          [formcontrol]="tripsForm.controls['tripType']"
+                          [name]="'tripType'"
+                          [locationData]="tripTypeData"
+                        >
+                        </app-custom-select>
+                      </div>
+                      <mat-divider></mat-divider>
+                      <div class="grid grid--1fr--1fr grid-gap-15 my-5">
+                        <div>
+                          <app-custom-select
+                            label="Select Vehicle"
+                            placeholder="Select Vehicle"
+                            [formcontrol]="tripsForm.controls['vehicle']"
+                            [name]="'vehicle'"
+                            [locationData]="allVeh"
+                            [selectVehicle]="true"
+                          >
+                          </app-custom-select>
+                        </div>
+                        <div>
+                          <app-custom-select
+                            label="Select Driver"
+                            placeholder="Select Driver"
+                            [formcontrol]="tripsForm.controls['driver']"
+                            [name]="'driver'"
+                            [locationData]="allDrivers"
+                            [selectDriver]="true"
+                          >
+                          </app-custom-select>
+                        </div>
+                      </div>
+                      <mat-divider></mat-divider>
+                      <div class="grid grid--1fr--1fr grid-gap-15 py-5">
+                        <div class="text-input w-250 mx-0">
+                          <label class="mb-2">Estimated Journey Time (optional)</label>
+                          <div class="input d-flex align-items-end">
+                            <input type="number" class="form-control" formControlName="estimated_journey_time" />
+                            <span class="ms-2">Mins</span>
+                          </div>
+                        </div>
+                        <div class="text-input w-250 mx-0">
+                          <label class="mb-2">Stop Point Duration (optional)</label>
+                          <div class="input d-flex align-items-end">
+                            <input type="number" class="form-control" formControlName="stop_point_duration" />
+                            <span class="ms-2">Mins</span>
+                          </div>
+                        </div>
+                      </div>
+                      <mat-divider></mat-divider>
+                      <div class="grid grid--1fr--1fr grid-gap-15 py-5" *ngIf="!hasSelectedRoute">
+                        <div class="status-select w-400 mb-5 mx-0">
+                          <label class="bold-text mb-2">Add Route</label>
+                          <mat-select
+                            class="select"
+                            placeholder="Select a Route"
+                            formControlName="routeId"
+                            data-bs-toggle="modal"
+                            data-bs-target="#routes"
+                          >
+                            <!-- <mat-option disabled value=""
+                                    ><span>Select a Route</span></mat-option
+                                  > -->
+                          </mat-select>
+                        </div>
+                      </div>
+                      <div *ngIf="hasSelectedRoute">
+                        <div class="py-5">
+                          <h5 class="bold">Route Detail</h5>
+                          <div>
+                            <div class="input">
+                              <label class="mb-2">Route Name</label>
+                              <input type="text" formControlName="routeName" />
+                            </div>
+                          </div>
+                        </div>
+                        <mat-divider></mat-divider>
+                        <div class="py-5">
+                          <h5 class="bold">Source Point</h5>
+                          <div>
+                            <div class="grid grid--1fr--1fr grid-gap-15">
+                              <div class="input">
+                                <label class="mb-2">Source Name</label>
+                                <input type="text" formControlName="sourceName" />
+                              </div>
+                              <div class="input">
+                                <label class="mb-2">Source Address</label>
+                                <input type="text" formControlName="sourceAddress" />
+                              </div>
+                            </div>
+                            <ng-container *ngTemplateOutlet="sourceField"></ng-container>
+                          </div>
+                        </div>
+                        <mat-divider></mat-divider>
+                        <div class="py-5" *ngIf="routeDetails?.stopPoint?.length">
+                          <h5 class="bold">Stop Point</h5>
+                          <div>
+                            <ng-container *ngTemplateOutlet="stopPointField"></ng-container>
+                          </div>
+                          <mat-divider></mat-divider>
+                        </div>
+                        <div [ngClass]="{ 'py-5': !routeDetails?.stopPoint?.length }">
+                          <h5 class="bold">Destination Point</h5>
+                          <div>
+                            <div class="grid grid--1fr--1fr grid-gap-15">
+                              <div class="input">
+                                <label class="mb-2">Destination Name</label>
+                                <input type="text" formControlName="destName" />
+                              </div>
+                              <div class="input">
+                                <label class="mb-2">Destination Address</label>
+                                <input type="text" formControlName="destAddress" />
+                              </div>
+                            </div>
+                            <ng-container *ngTemplateOutlet="destinationField"></ng-container>
+                          </div>
+                        </div>
+                        <mat-divider></mat-divider>
+                        <div class="py-5">
+                          <div class="grid grid--1fr--1fr grid-gap-15">
+                            <div class="input">
+                              <label class="mb-2">Speed Limit (Optional)</label>
+                              <div class="input d-flex align-items-end">
+                                <input type="number" formControlName="speedLimit" />
+                                <span class="ms-2">Km/h</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <mat-divider></mat-divider>
+                        <div class="py-5">
+                          <button type="button" (click)="removeRoute()" mat-button class="sm-btn">
+                            <mat-icon class="material-icons-outlined">delete</mat-icon>
+                            Remove Route
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="d-flex justify-content-center align-items-center card-footer pt-5">
+                    <button type="button" mat-stroked-button (click)="router.navigate(['/trips/overview'])">
+                      <span class="ms-2">Cancel</span>
+                    </button>
+                    <button
+                      type="submit"
+                      class="btn--primary ms-3"
+                      mat-flat-button
+                      [disabled]="!tripsForm.valid || isBusy"
+                    >
+                      <span class="ms-2">Update Trip</span>
+                      <mat-spinner *ngIf="isBusy"></mat-spinner>
+                    </button>
+                  </div>
+                </form>
+              </mat-card-content>
+            </mat-card>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </mat-drawer-container>
+</div>
+
+<div class="modal fade" id="routes" role="dialog">
+  <div class="modal-dialog modal-wrapper">
+    <div class="modal-content-wrap">
+      <div class="modal-body">
+        <div class="header-top d-flex justify-content-between align-items-center px-4 py-3">
+          <h4 class="mb-0">Choose a Route</h4>
+          <mat-icon data-bs-dismiss="modal" class="cursor" #closebtn1>close</mat-icon>
+        </div>
+        <mat-divider></mat-divider>
+        <div class="container scroll-panel m-h-350 mt-4">
+          <div class="search-input mr-1">
+            <span><mat-icon>search</mat-icon></span>
+            <input type="text" placeholder="Search" #input (keydown)="$event.stopPropagation()" />
+          </div>
+          <ul class="vertical-listings">
+            <li
+              *ngFor="let item of routeList"
+              (click)="onChooseRoute(item)"
+              [class.hide]="input.value !== '' && item?.name.toLowerCase().indexOf(input.value.toLowerCase()) == -1"
+            >
+              <div class="d-flex p-3">
+                <mat-icon class="material-icons-outlined item-size-18">route</mat-icon>
+                <div class="d-flex flex-column ms-2">
+                  <label class="bold-500">{{ item?.name }}</label>
+                  <div>
+                    <div class="d-flex align-items-start icon">
+                      <mat-icon class="item-size-16">radio_button_unchecked</mat-icon>
+                      <small>{{ item?.sourcePoint?.name }}</small>
+                    </div>
+                    <div class="d-flex align-items-start mt-1">
+                      <mat-icon class="item-size-16">place</mat-icon>
+                      <small>{{ item?.destinationPoint?.name }}</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<ng-template #sourceField>
+  <aside class="pb-2">
+    <div class="grid grid--1fr--1fr grid-gap-15">
+      <h5 class="mb-0">Latitude</h5>
+      <h5 class="mb-0">Longitude</h5>
+    </div>
+    <ng-container *ngIf="latlngPoints?.sourceAddr && latlngPoints?.sourceAddr.length !== 0; else emptysource">
+      <div class="mt-3" *ngFor="let coords of latlngPoints?.sourceAddr; let i = index">
+        <div class="grid grid--1fr--1fr grid-gap-15">
+          <div class="d-flex flex-column">
+            <small>{{ coords.lat }}</small>
+          </div>
+          <div class="d-flex flex-column">
+            <small>{{ coords.lng }}</small>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+    <ng-template #emptysource>
+      <div class="grid grid--1fr--1fr grid-gap-15 pb-3">
+        <h5 class="mb-0">N/A</h5>
+        <h5 class="mb-0">N/A</h5>
+      </div>
+    </ng-template>
+  </aside>
+</ng-template>
+
+<ng-template #stopPointField>
+  <div>
+    <div *ngFor="let dets of routeDetails.stopPoint; let i = index" class="mb-5">
+      <div class="grid grid--1fr--1fr grid-gap-15">
+        <div class="input">
+          <label class="mb-2">Stop Point Name {{ i + 1 }}</label>
+          <input type="text" name="stopPointName" [(ngModel)]="dets.name" disabled />
+        </div>
+        <div class="input">
+          <label class="mb-2">Stop Point Address {{ i + 1 }}</label>
+          <input type="text" name="stopPointAddress" [(ngModel)]="dets.address" disabled />
+        </div>
+      </div>
+      <aside class="">
+        <div class="grid grid--1fr--1fr grid-gap-15">
+          <h5 class="mb-0">Latitude</h5>
+          <h5 class="mb-0">Longitude</h5>
+        </div>
+        <ng-container *ngIf="dets.coordinates.others && dets.coordinates.others.length !== 0; else emptystopPoint">
+          <div class="mt-3" *ngFor="let coords of dets.coordinates.others; let i = index">
+            <div class="grid grid--1fr--1fr grid-gap-15">
+              <div class="d-flex flex-column">
+                <small>{{ coords.lat }}</small>
+              </div>
+              <div class="d-flex flex-column">
+                <small>{{ coords.lng }}</small>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+        <ng-template #emptystopPoint>
+          <div class="grid grid--1fr--1fr grid-gap-15 pb-3">
+            <h5 class="mb-0">N/A</h5>
+            <h5 class="mb-0">N/A</h5>
+          </div>
+        </ng-template>
+      </aside>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #destinationField>
+  <aside class="pb-2">
+    <div class="grid grid--1fr--1fr grid-gap-15">
+      <h5 class="mb-0">Latitude</h5>
+      <h5 class="mb-0">Longitude</h5>
+    </div>
+    <ng-container *ngIf="latlngPoints?.destAddr && latlngPoints?.destAddr.length !== 0; else destination">
+      <div class="mt-3" *ngFor="let coords of latlngPoints?.destAddr; let i = index">
+        <div class="grid grid--1fr--1fr grid-gap-15">
+          <div class="d-flex flex-column">
+            <small>{{ coords.lat }}</small>
+          </div>
+          <div class="d-flex flex-column">
+            <small>{{ coords.lng }}</small>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+    <ng-template #destination>
+      <div class="grid grid--1fr--1fr grid-gap-15 pb-3">
+        <h5 class="mb-0">N/A</h5>
+        <h5 class="mb-0">N/A</h5>
+      </div>
+    </ng-template>
+  </aside>
+</ng-template>

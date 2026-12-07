@@ -1,0 +1,203 @@
+<div class="in-drawer-lt" fxLayout="column" fxLayoutAlign="center center">
+  <div class="w-nine px-2 py-3 d-flex justify-content-between align-items-center">
+    <p class="white f-15 m-0 f-600">Trip Details</p>
+    <button class="snap-btn" mat-icon-button (click)="toggleSnap(); tt.emit(snapValue)">
+      <mat-icon style="color: #fff">close</mat-icon>
+    </button>
+  </div>
+  <div class="overflow no-overflow-x main-drawer full-w" fxLayout="column" fxLayoutAlign="start center">
+    <ng-container *ngIf="data">
+      <div class="w-nine wrapper-container">
+        <div class="trip-info">
+          <ng-container *ngIf="data?.type === 'two-way'">
+            <ng-container *ngTemplateOutlet="toggleTripButton"></ng-container
+          ></ng-container>
+          <div class="grid grid--1fr--1fr grid-gap-15 mb-2">
+            <div class="d-flex flex-column">
+              <ng-container *ngIf="tripEv && tripEv?.positionId == 0">
+                <span>Started Manually</span>
+              </ng-container>
+              <label>Trip ID: {{ data?.name }}</label>
+            </div>
+            <span class="status green">{{ convertString(data.status) }}</span>
+          </div>
+          <div class="grid grid--1fr--1fr grid-gap-15 mb-2">
+            <div class="d-flex flex-column">
+              <span>Vehicle No.</span>
+              <label>{{ data.vehicle.number }}</label>
+            </div>
+            <div class="d-flex flex-column">
+              <span>Driver Info</span>
+              <label>{{ data.driver ? data?.driver?.name : '--' }}</label>
+              <small>{{ data.driver ? data?.driver?.phoneNumber : '--' }}</small>
+            </div>
+          </div>
+          <div class="grid grid--1fr--1fr grid-gap-15 mb-2">
+            <div class="d-flex flex-column">
+              <span>Est. Journey Time</span>
+              <label>{{ data.estimatedJourneyTime ? data.estimatedJourneyTime : '0' }}mins</label>
+            </div>
+            <div class="d-flex flex-column">
+              <span>Stop Point Duration</span>
+              <label>{{ data?.stopPointDuration ? data?.stopPointDuration : '0' }}mins</label>
+            </div>
+          </div>
+          <ng-container *ngIf="data.status === 'in_progress'">
+            <ng-container *ngTemplateOutlet="ttTraveledInProgress"></ng-container>
+          </ng-container>
+          <ng-container *ngIf="data.status === 'ended'">
+            <ng-container *ngTemplateOutlet="ttTraveledCompleted"></ng-container>
+          </ng-container>
+          <div class="grid grid--1fr--1fr grid-gap-15 mb-2">
+            <div class="d-flex flex-column">
+              <span>Total Distance Covered</span>
+              <label>{{ totalDistanceCovered ? (totalDistanceCovered / 1000).toFixed(2) + ' km' : '--' }} </label>
+            </div>
+            <div class="d-flex flex-column">
+              <span>Total Est. Distance</span>
+              <ng-container *ngIf="data?.type === 'two-way'; else oneway">
+                <label
+                  >{{
+                    data?.route?.tileGeofence.distance
+                      ? (data?.route?.tileGeofence.distance / 1000).toFixed(2) * 2
+                      : '--'
+                  }}
+                  km
+                </label>
+              </ng-container>
+              <ng-template #oneway>
+                <label
+                  >{{
+                    data?.route?.tileGeofence.distance ? (data?.route?.tileGeofence.distance / 1000).toFixed(2) : '--'
+                  }}
+                  km
+                </label>
+              </ng-template>
+            </div>
+          </div>
+        </div>
+        <aside class="mt-5">
+          <ng-container *ngIf="data.route !== null; else nullData">
+            <div class="d-flex align-items-center justify-content-between">
+              <h4 class="m-0">Route</h4>
+              <button mat-stroked-button class="sm-btn" (click)="openpreview.emit(true)">Print Route</button>
+            </div>
+
+            <ul class="details-sec pt-3">
+              <li>
+                <div class="icon"><img src="assets/fire_truck.svg" alt="" /></div>
+                <div class="item-col d-flex flex-column">
+                  <label>{{ data.route?.sourcePoint?.name }}</label>
+                  <span>{{ data.route?.sourcePoint?.address }}</span>
+                </div>
+              </li>
+              <li>
+                <div class="icon"><img src="assets/pin-icon-green.svg" alt="" /></div>
+                <div class="item-col d-flex flex-column">
+                  <label>{{ data.route?.destinationPoint?.name }}</label>
+                  <span>{{ data.route?.destinationPoint?.address }}</span>
+                </div>
+              </li>
+            </ul>
+            <div class="determinant pt-3 pb-4">
+              <div class="d-flex align-items-center">
+                <mat-icon>local_shipping</mat-icon>
+                <span>Est. Distance: {{ (data?.route?.tileGeofence?.distance / 1000).toFixed(2) }} km</span>
+              </div>
+              <div class="d-flex align-items-center">
+                <mat-icon>speed</mat-icon>
+                <span>{{ data.route?.speedLimit }} km/h</span>
+              </div>
+            </div>
+            <h5>Details</h5>
+            <ng-container *ngIf="data.route?.stopPoint.length > 0; else noStopPoints">
+              <ul class="details-sec pt-3">
+                <li *ngFor="let coord of data.route.stopPoint; let i = index">
+                  <div class="icon">
+                    <img
+                      src="assets/stop-point-icon.svg"
+                      alt="icon"
+                      *ngIf="i !== 0 && i !== data.route.stopPoint.length - 1"
+                    />
+                    <img src="assets/fire_truck.svg" alt="icon" *ngIf="i === 0" />
+                    <img
+                      src="assets/pin-icon-green.svg"
+                      alt="icon"
+                      *ngIf="i !== 0 && i === data.route.stopPoint.length - 1"
+                    />
+                  </div>
+                  <div class="item-col d-flex flex-column">
+                    <label>{{ coord?.name }}</label>
+                    <span>{{ coord?.address }}</span>
+                  </div>
+                </li>
+              </ul>
+            </ng-container>
+            <ng-template #noStopPoints>
+              <small>No stop points available</small>
+            </ng-template>
+          </ng-container>
+        </aside>
+      </div>
+    </ng-container>
+  </div>
+</div>
+
+<ng-template #toggleTripButton>
+  <div class="toggle-wrap">
+    <button
+      [ngClass]="{ 'mat-flat-button': isFlatButton, 'mat-button': !isFlatButton }"
+      class="sm-btn"
+      (click)="!isFlatButton && toggleButtonType()"
+      [matTooltip]="'View To Trip'"
+    >
+      TO
+    </button>
+    <button
+      [ngClass]="{ 'mat-flat-button': !isFlatButton, 'mat-button': isFlatButton }"
+      class="sm-btn"
+      (click)="isFlatButton && toggleButtonType()"
+      [disabled]="!showFroBtn"
+      [matTooltip]="!showFroBtn ? 'Fro trip not started' : 'View Fro Trip'"
+    >
+      FRO
+    </button>
+  </div>
+</ng-template>
+<ng-template #ttTraveledInProgress>
+  <div class="grid grid--1fr--1fr grid-gap-15 mb-2">
+    <div class="d-flex flex-column">
+      <span>Total Time Traveled</span>
+      <ng-container *ngTemplateOutlet="timetraveled"></ng-container>
+    </div>
+    <div class="d-flex flex-column">
+      <span>ETA to {{ isFlatButton ? 'Dest.' : 'Source' }}</span>
+      <ng-container *ngIf="isFlatButton">
+        <label>{{ etaData ? (etaData?.duration / 60).toFixed(2) : '0' }} mins</label>
+      </ng-container>
+      <ng-container *ngIf="!isFlatButton">
+        <label>{{ etaData ? (etaData?.duration / 60).toFixed(2) : '0' }} mins</label>
+      </ng-container>
+    </div>
+  </div>
+</ng-template>
+<ng-template #ttTraveledCompleted>
+  <div class="grid grid--1fr--1fr grid-gap-15 mb-2">
+    <div class="d-flex flex-column">
+      <span>Total Time Traveled</span>
+      <ng-container *ngTemplateOutlet="timetraveled"></ng-container>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #timetraveled>
+  <ng-container *ngIf="timeTrav; else empty">
+    <div class="d-flex align-items-center">
+      <label>{{ timeTrav?.days }}:{{ timeTrav?.hours }}:{{ timeTrav?.minutes }}:{{ timeTrav?.seconds }}</label>
+      <mat-icon class="timed-sx" matTooltip="Day:Hour:Mins:Sec">timer</mat-icon>
+    </div>
+  </ng-container>
+  <ng-template #empty>
+    <label>--</label>
+  </ng-template>
+</ng-template>

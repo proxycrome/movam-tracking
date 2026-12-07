@@ -1,0 +1,114 @@
+.track-list {
+  border-bottom: 1px solid rgb(231, 231, 231);
+  padding: 10px 5px;
+  cursor: pointer;
+  &.highlight {
+    border-left: 2px solid black !important;
+  }
+}
+
+.focus {
+  :hover {
+    color: #212529 !important;
+  }
+}
+
+.powercut {
+  // color: #512215;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: #fdd67b;
+  width: 90px;
+  color: #212529 !important;
+  font-size: 11px;
+}
+
+.pulse {
+  background: rgb(255, 78, 78);
+  border-radius: 50%;
+  margin: 10px;
+  height: 12px;
+  width: 12px;
+
+  box-shadow: 0 0 0 0 rgba(0, 0, 0, 1);
+  transform: scale(1);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.7);
+  }
+
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 10px rgba(0, 0, 0, 0);
+  }
+
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(0, 0, 0, 0);
+  }
+}
+
+.more {
+  font-size: 18px !important;
+  height: 18px !important;
+  width: 18px !important;
+  line-height: 18px !important;
+}
+
+::ng-deep .liv-checkbox .mat-checkbox-layout {
+  padding: 0 !important;
+}
+
+.mat-expansion-panel {
+  border-radius: 0 !important;
+}
+
+.mat-expansion-panel-header {
+  background: #d7e0e5 !important;
+  height: 35px !important;
+  border-radius: 5px;
+  margin-top: 5px;
+}
+
+::ng-deep .no-display .mat-checkbox-layout {
+  height: 40px !important;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+}
+
+::ng-deep .no-display .mat-checkbox-label {
+  margin-left: 5px;
+}
+
+::ng-deep .no-display .mat-checkbox-checked.mat-accent .mat-checkbox-background {
+  background: #0000005e !important;
+}
+
+::ng-deep .no-display .mat-checkbox-frame {
+  border-color: transparent !important;
+}
+
+.check-icon {
+  height: 20px;
+  width: 20px;
+  line-height: 20px;
+  font-size: 15px;
+  padding-left: 2.4rem;
+}
+
+::ng-deep .mat-expansion-panel-body {
+  padding: 0 !important;
+}
+
+select {
+  border: none;
+  padding: 5px;
+  outline: none;
+  border-radius: 5px;
+  background-color: #d7e0e5;
+}

@@ -1,0 +1,49 @@
+<div id="main" style="overflow: none" (window:resize)="responsiveDesign()" class="full-h">
+  <app-header [drawer]="drawer" [mobileDevice]="mobileDevice" [menuType]="menuType"></app-header>
+  <app-loading-ripple *ngIf="isFetching"></app-loading-ripple>
+  <mat-drawer-container class="full-w" [hasBackdrop]="mobileDevice ? 'true' : 'false'">
+    <mat-drawer #drawer class="mat-elevation-z" mode="over" autoFocus="false" disableClose="false">
+      <app-side-nav [mobileDevice]="mobileDevice" [misc]="misc"></app-side-nav>
+    </mat-drawer>
+    <mat-drawer-content>
+      <section class="layout-ui">
+        <div class="top-nav">
+          <button mat-icon-button (click)="toggleDetailsPanel()">
+            <mat-icon>menu</mat-icon>
+          </button>
+          <div class="grid grid-gap-15 ms-5">
+            <aside>
+              <div class="icon">
+                <img src="assets/fire_truck.svg" alt="icon" />
+              </div>
+              <label>Source Location</label>
+            </aside>
+            <aside>
+              <div class="icon">
+                <img src="assets/stop-point-icon.svg" alt="icon" />
+              </div>
+              <label>Stop Point</label>
+            </aside>
+            <aside>
+              <div class="icon">
+                <img src="assets/pin-icon-green.svg" alt="icon" />
+              </div>
+              <label>Destination Location</label>
+            </aside>
+          </div>
+        </div>
+        <div [matTooltip]="'Go Back'" class="justify-content-center align-item-center snap-btn">
+          <button mat-icon-button (click)="gotoRoute()"><mat-icon>west</mat-icon></button>
+        </div>
+        <div class="map-section d-flex flex-column align-items-center justify-content-center">
+          <app-details-panel #detailsPanel [data]="itemDetails"></app-details-panel>
+          <div class="map-container">
+            <div class="map-base">
+              <div id="map"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </mat-drawer-content>
+  </mat-drawer-container>
+</div>

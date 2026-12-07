@@ -1,0 +1,191 @@
+<div [@slideInOut] *ngIf="!modifyPoi" class="p-15" fxLayout fxLayoutAlign="center center" fxLayoutGap="10px">
+  <!-- <button mat-icon-button matTooltip="Add POI" [matMenuTriggerFor]="add"> -->
+  <button mat-icon-button matTooltip="Add POI" (click)="showNewPoi('add')">
+    <mat-icon class="add-p" color="primary">add_circle</mat-icon>
+  </button>
+
+  <mat-menu #add="matMenu" [xPosition]="'after'" style="display: none">
+    <button mat-menu-item fxLayout fxLayoutAlign="space-between center" (click)="showNewPoi('add')">
+      Circle
+      <mat-icon class="edit-button m-0"> panorama_fish_eye</mat-icon>
+    </button>
+    <mat-divider></mat-divider>
+    <button mat-menu-item fxLayout fxLayoutAlign="space-between center" (click)="addPolygon('Polygon')">
+      Polygon
+      <mat-icon class="edit-button m-0">change_history</mat-icon>
+    </button>
+  </mat-menu>
+</div>
+<br *ngIf="!modifyPoi" />
+<div>
+  <div *ngIf="!modifyPoi" [@slideInOut]>
+    <mat-form-field style="width: 100%" appearance="fill">
+      <mat-label>Filter POI</mat-label>
+      <input matInput autocomplete="off" [(ngModel)]="poiInput" (keyup)="searchPOI(poiInput)" />
+      <button mat-icon-button color="primary" matSuffix>
+        <mat-icon>search</mat-icon>
+      </button>
+    </mat-form-field>
+    <h3 *ngIf="!poiData?.length" class="txt-c">No Data Available</h3>
+    <cdk-virtual-scroll-viewport autoSize style="height: 500px" itemSize="50">
+      <div fxLayout="column" fxLayoutGap="10px">
+        <div
+          *cdkVirtualFor="let detls of poiData; let i = index"
+          style="padding: 10px; cursor: pointer"
+          hovFocus
+          c-background
+          class="card"
+          selectedRow
+          fxLayoutAlign="start center"
+          fxLayoutGap="10px"
+          [id]="detls.id"
+          [ngClass]="{ highlight: detls.id == selectedRow }"
+          (click)="showPoint(detls, i)"
+        >
+          <div class="full-w" fxLayout fxLayoutAlign="space-between start">
+            <div class="label-parent">
+              <div>{{ detls.no }}</div>
+              <span>
+                <p class="m-0 f-12">Created On: {{ detls.createdAt | date: 'yyyy-MM-dd' }}</p>
+                <p class="m-0 poi-name">
+                  {{ detls.name ? MapsServices.capitaliseFirstWord(detls.name) : '' }} &nbsp;<span
+                    ><img src="assets/flag2.png"
+                  /></span>
+                </p>
+                <p *ngIf="detls['co-ordinate']?.lat" class="m-0 f-12">
+                  Coordinates: {{ detls['co-ordinate']?.lat ? detls['co-ordinate']?.lat : '24.78546' }},
+                  {{ detls['co-ordinate']?.lng ? detls['co-ordinate']?.lng : '24.78548' }}
+                </p>
+                <p *ngIf="detls['co-ordinates']" class="m-0 f-12">
+                  Coordinates:
+                  {{ detls['co-ordinates'][0].lat ? detls['co-ordinates'][0].lat : '24.78546' }},
+                  {{ detls['co-ordinates'][0].lng ? detls['co-ordinates'][0].lng : '24.78548' }}
+                </p>
+              </span>
+            </div>
+            <div fxLayout fxLayoutAlign="space-between start">
+              <button class="edit-button" mat-icon-button (click)="editPoi(detls, i)">
+                <mat-icon class="edit">mode_edit</mat-icon>
+              </button>
+              <button class="edit-button" mat-icon-button (click)="deleteDialog(detls.id)">
+                <mat-icon color="warn" class="edit">delete</mat-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </cdk-virtual-scroll-viewport>
+  </div>
+
+  <div name="poiFormGroup" [formGroup]="poiFormGroup" class="new-poi-body" *ngIf="modifyPoi" [@slideInOut]>
+    <div style="display: flex; justify-content: end">
+      <button (click)="showNewPoi('disableAlterPoints')" mat-icon-button color="primary">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+    <h2>{{ this.mode === 'update' ? 'Edit' : 'Add' }} Geofence</h2>
+    <mat-form-field class="example-full-width" appearance="standard">
+      <input formControlName="name" matInput placeholder="Enter POI Name" />
+    </mat-form-field>
+    <mat-radio-group formControlName="type" aria-label="Select POI Type">
+      <mat-radio-button disabled="{{ this.mode === 'update' ? true : false }}" value="Circle">Circle</mat-radio-button>
+      <mat-radio-button disabled="{{ this.mode === 'update' ? true : false }}" value="Polygon"
+        >Polygon</mat-radio-button
+      >
+    </mat-radio-group>
+    <ng-container *ngIf="poiFormGroup.get('type').value == 'Circle'">
+      <mat-form-field appearance="standard">
+        <mat-label matPrefix>Latitude:&nbsp;</mat-label>
+        <input formControlName="latitude" matInput />
+      </mat-form-field>
+      <mat-form-field appearance="standard">
+        <mat-label matPrefix>Longitude:&nbsp;</mat-label>
+        <input formControlName="longitude" matInput />
+      </mat-form-field>
+      <mat-form-field appearance="standard">
+        <mat-label matPrefix>Radius:&nbsp;</mat-label>
+        <input formControlName="radius" matInput />
+        <mat-hint>Radius (Default: 200 meters)</mat-hint>
+      </mat-form-field>
+    </ng-container>
+    <ng-container *ngIf="poiFormGroup.get('type').value == 'Polygon'">
+      <ng-container *ngIf="selectedPolyCoords.length == 0">
+        <div formArrayName="coordinates">
+          <div
+            class="mt-3"
+            fxLayout
+            fxLayoutAlign="space-between center"
+            *ngFor="let group of coordinatesArray.controls; let i = index"
+            [formGroupName]="i"
+          >
+            <mat-form-field [fxFlex]="i < 3 ? '49' : '43'" appearance="fill">
+              <mat-label>Latitude</mat-label>
+              <input type="number" autocomplete="off" matInput formControlName="lat" />
+            </mat-form-field>
+            <mat-form-field [fxFlex]="i < 3 ? '49' : '43'" appearance="fill">
+              <mat-label>Longitude</mat-label>
+              <input type="number" autocomplete="off" matInput formControlName="lng" />
+            </mat-form-field>
+            <button mat-icon-button (click)="removeCoordinates(i)" *ngIf="i > 2">
+              <mat-icon color="warn">delete</mat-icon>
+            </button>
+          </div>
+        </div>
+        <div class="mt-2">
+          <button [disabled]="coordinatesArray.value.length > 7" mat-raised-button color="primary" (click)="addPoint()">
+            Add Coordinates
+          </button>
+        </div>
+      </ng-container>
+      <ng-container *ngIf="selectedPolyCoords.length > 0">
+        <ng-container>
+          <div class="mt-3" *ngFor="let coords of selectedPolyCoords; let i = index">
+            <div class="grid grid--1fr--1fr grid-gap-10">
+              <div class="d-flex flex-column">
+                <label>Latitude</label>
+                <small>{{ coords.lat }}</small>
+              </div>
+              <div class="d-flex flex-column">
+                <label>Longitude</label>
+                <small>{{ coords.lng }}</small>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+      </ng-container>
+    </ng-container>
+    <button
+      *ngIf="
+        poiFormGroup.get('type').value == 'Circle' ||
+        (poiFormGroup.get('type').value == 'Polygon' && selectedPolyCoords.length > 0)
+      "
+      class="poi-action-button"
+      [disabled]="poiFormGroup.invalid && !showSpinner"
+      mat-raised-button
+      color="primary"
+      (click)="saveUpdatePOI(poiFormGroup.value)"
+    >
+      <div style="display: flex; align-items: center; justify-content: center">
+        <span>{{ this.mode === 'update' ? 'Update POI' : 'Add POI' }}</span>
+        <mat-icon *ngIf="showSpinner" style="padding-left: 10px; margin-right: 10px; color: white">
+          <mat-spinner diameter="20"></mat-spinner>
+        </mat-icon>
+      </div>
+    </button>
+    <button
+      *ngIf="poiFormGroup.get('type').value == 'Polygon' && selectedPolyCoords.length === 0"
+      class="poi-action-button"
+      [disabled]="!showSpinner && areFieldsEmpty() || !checkName"
+      mat-raised-button
+      color="primary"
+      (click)="saveUpdatePOI(poiFormGroup.value)"
+    >
+      <div style="display: flex; align-items: center; justify-content: center">
+        <span>{{ this.mode === 'update' ? 'Update POI' : 'Add POI' }}</span>
+        <mat-icon *ngIf="showSpinner" style="padding-left: 10px; margin-right: 10px; color: white">
+          <mat-spinner diameter="20"></mat-spinner>
+        </mat-icon>
+      </div>
+    </button>
+  </div>
+</div>

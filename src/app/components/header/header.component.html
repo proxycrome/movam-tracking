@@ -1,0 +1,105 @@
+<header class="bck-white full-w" fxLayoutAlign="center center">
+  <!-- MOBILE TOOLBAR  --->
+  <div *ngIf="mobileDevice" class="full-w" fxLayout fxLayoutAlign="space-between center">
+    <div fxLayout fxLayoutAlign="space-between center" fxLayoutGap="10px" fxFlex="53">
+      <span fxLayout fxLayoutAlign="start center">
+        <button
+          *ngIf="!notification?.opened"
+          mat-mini-fab
+          class="bck-white mat-elevation-z0"
+          (click)="bottomSheet.dismiss(); drawer?.toggle()"
+        >
+          <mat-icon *ngIf="!drawer?.opened" class="font">menu</mat-icon>
+          <mat-icon *ngIf="drawer?.opened" class="font">keyboard_backspace</mat-icon>
+        </button>
+        <h6 *ngIf="!notification?.opened" class="f-14 mb-0">{{ screen }}</h6>
+        <h6 *ngIf="notification?.opened" class="f-18">Notifications</h6>
+      </span>
+      <img src="assets/Vectormovam-logo.png" alt="" />
+    </div>
+    <button
+      mat-mini-fab
+      class="bck-white mat-elevation-z0"
+      (click)="bottomSheet.dismiss(); drawer?.close(); notification?.toggle()"
+    >
+      <mat-icon
+        *ngIf="!notification?.opened"
+        class="font"
+        [matBadge]="notifyCount"
+        matBadgeColor="warn"
+        matBadgeSize="small"
+        >notifications</mat-icon
+      >
+      <mat-icon *ngIf="notification?.opened" class="font">keyboard_backspace</mat-icon>
+    </button>
+  </div>
+  <mat-drawer
+    #notification
+    mode="over"
+    autoFocus="false"
+    class="full-hw notificationIcon no-overflow-y"
+    position="start"
+  >
+    <div *ngIf="mobileDevice" style="background: white" class="full-hw overflow">
+      <app-notifications (countNotifications)="notificationCount($event)"></app-notifications>
+    </div>
+  </mat-drawer>
+  <!-- WEB TOOLBAR  -->
+  <div *ngIf="!mobileDevice" class="w-nine" fxLayout fxLayoutAlign="space-between center">
+    <div fxLayout fxLayoutGap="75px" fxLayoutAlign="start center">
+      <img width="180px" src="/assets/movam_logo.png" />
+    </div>
+    <div fxLayout fxLayoutAlign="center center" fxLayoutGap="10px">
+      <button mat-button [matMenuTriggerFor]="menu" disableRipple="true" matTooltip="List view">
+        <mat-icon class="app-dot cursor-p">apps</mat-icon>
+      </button>
+      <mat-menu style="display: none" #menu="matMenu" class="menu" xPosition="before">
+        <button mat-menu-item (click)="showPOI ? changeMenuType('lt', drawer) : gotoRoute('home', drawer)">
+          <span fxLayout fxLayoutAlign="start center" fxLayoutGap="20px">
+            <img width="24px" src="assets/liveTracking.png" class="cursor-p" />
+            <h3 class="m-0 f-14 primary">Live Tracking</h3>
+          </span>
+        </button>
+        <button
+          mat-menu-item
+          [matMenuTriggerFor]="routes_deviation"
+          *ngIf="canViewTrips || canViewRoute || canViewLocation"
+        >
+          <span fxLayout fxLayoutAlign="start center" fxLayoutGap="20px">
+            <img width="17px" src="assets/trip-ico.svg" class="cursor-p" />
+            <h3 class="m-0 f-14 primary">Trip Management</h3>
+          </span>
+        </button>
+        <mat-menu #routes_deviation="matMenu">
+          <button mat-menu-item (click)="gotoRoute('/trips/overview')" *ngIf="canViewTrips">Trips</button>
+          <button mat-menu-item (click)="gotoRoute('/routes/overview')" *ngIf="canViewRoute">Routes</button>
+          <button mat-menu-item (click)="gotoRoute('/locations/overview')" *ngIf="canViewLocation">Locations</button>
+        </mat-menu>
+        <ng-container *ngIf="showPOI">
+          <mat-divider></mat-divider>
+          <button *ngIf="misc?.authUser?.role !== 'shipper'" mat-menu-item (click)="changeMenuType('poi', drawer)">
+            <span fxLayout fxLayoutAlign="start center" fxLayoutGap="20px">
+              <img style="width: 16px; object-fit: scale-down" src="assets/poi.png" class="cursor-p" />
+              <h3 class="m-0 f-14 primary">Geofence</h3>
+            </span>
+          </button>
+        </ng-container>
+
+        <ng-container *ngIf="permissions?.permissions?.report_index == ' View Report'">
+          <mat-divider></mat-divider>
+          <button *ngIf="misc?.authUser?.role !== 'shipper'" mat-menu-item (click)="gotoReport()">
+            <span fxLayout fxLayoutAlign="start center" fxLayoutGap="20px">
+              <img style="width: 20px; object-fit: scale-down" src="assets/report-icon.svg" class="cursor-p" />
+              <h3 class="m-0 f-14 primary">Reports</h3>
+            </span>
+          </button>
+        </ng-container>
+      </mat-menu>
+      <button *ngIf="!misc?.authUser?.image" mat-icon-button class="user-icon">
+        <mat-icon>person</mat-icon>
+      </button>
+      <img *ngIf="misc?.authUser?.image" [src]="misc?.authUser?.image" class="pro-image" />
+      <p class="m-0 gray">{{ misc?.authUser?.name }}</p>
+    </div>
+  </div>
+</header>

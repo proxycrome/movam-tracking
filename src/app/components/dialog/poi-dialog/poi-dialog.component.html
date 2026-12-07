@@ -1,0 +1,14 @@
+<h2 mat-dialog-title>{{ data.title }}</h2>
+<mat-dialog-content class="mat-typography">
+  <mat-action-list>
+    <mat-list-item
+      [matDialogClose]="type.type"
+      fxLayout
+      fxLayoutAlign="space-between center"
+      *ngFor="let type of types"
+    >
+      <mat-icon mat-list-icon>{{ type.icon }}</mat-icon>
+      <div mat-line>{{ type.type.toUpperCase() }}</div>
+    </mat-list-item>
+  </mat-action-list>
+</mat-dialog-content>

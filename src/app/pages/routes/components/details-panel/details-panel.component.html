@@ -1,0 +1,76 @@
+<mat-drawer
+  #drawer
+  class="details-drawer mat-elevation-z"
+  mode="over"
+  opened="true"
+  autoFocus="false"
+  disableClose="false"
+>
+  <div class="in-drawer-lt w-nine" fxLayout="column" fxLayoutAlign="center center">
+    <div class="w-nine p-2 d-flex justify-content-between align-items-center">
+      <p class="white f-15 m-0 f-600">Route Details</p>
+      <mat-icon class="close-icon cursor-p white" (click)="drawer.toggle()" style="transform: scale(0.8)"
+        >close</mat-icon
+      >
+    </div>
+    <div class="overflow no-overflow-x main-drawer full-w" fxLayout="column" fxLayoutAlign="start center">
+      <div class="w-nine wrapper-container">
+        <ng-container *ngIf="data !== null; else nullData">
+          <div class="d-flex align-items-center justify-content-between">
+            <h4 class="m-0">{{ data?.name }}</h4>
+            <button mat-icon-button class="sm-btn" (click)="gotoToRoute()">
+              <mat-icon style="transform: scale(0.7); color: #406adc" matTooltip="Edit details">edit</mat-icon>
+            </button>
+          </div>
+
+          <ul class="details-sec pt-3">
+            <li>
+              <div class="icon"><img src="assets/fire_truck.svg" alt="" /></div>
+              <div class="item-col d-flex flex-column">
+                <label>{{ data?.sourcePoint?.name }}</label>
+                <span>{{ data?.sourcePoint?.address }}</span>
+              </div>
+            </li>
+            <li>
+              <div class="icon"><img src="assets/pin-icon-green.svg" alt="" /></div>
+              <div class="item-col d-flex flex-column">
+                <label>{{ data?.destinationPoint?.name }}</label>
+                <span>{{ data?.destinationPoint?.address }}</span>
+              </div>
+            </li>
+          </ul>
+          <div class="determinant pt-3 pb-4">
+            <div class="d-flex align-items-center">
+              <mat-icon>local_shipping</mat-icon>
+              <span>Est. Distance: {{ (data?.tileGeofence?.distance / 1000).toFixed(2) }}km</span>
+            </div>
+            <div class="d-flex align-items-center">
+              <mat-icon>speed</mat-icon>
+              <span>{{ data?.speedLimit }} km/h</span>
+            </div>
+          </div>
+          <h5>Details</h5>
+          <ng-container *ngIf="data?.stopPoint.length > 0; else noStopPoints">
+            <ul class="details-sec pt-3">
+              <li *ngFor="let coord of data.stopPoint; let i = index">
+                <div class="icon">
+                  <img src="assets/stop-point-icon.svg" alt="icon" *ngIf="i !== 0 && i !== data.stopPoint.length - 1" />
+                  <img src="assets/fire_truck.svg" alt="icon" *ngIf="i === 0" />
+                  <img src="assets/pin-icon-green.svg" alt="icon" *ngIf="i !== 0 && i === data.stopPoint.length - 1" />
+                </div>
+                <div class="item-col d-flex flex-column">
+                  <label>{{ coord?.name }}</label>
+                  <span>{{ coord?.address }}</span>
+                </div>
+              </li>
+            </ul>
+          </ng-container>
+          <ng-template #noStopPoints>
+            <small>No stop points available</small>
+          </ng-template>
+        </ng-container>
+        <ng-template #nullData> <small>Invalid data...</small></ng-template>
+      </div>
+    </div>
+  </div>
+</mat-drawer>

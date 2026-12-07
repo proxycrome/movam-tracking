@@ -1,0 +1,176 @@
+<div
+  *ngIf="isShipment === 'no' && !shipmentId"
+  class="full-w p-15"
+  fxLayout
+  fxLayoutAlign="space-between center"
+  fxLayoutGap="10px"
+>
+  <mat-form-field fxFlex="100" appearance="fill">
+    <mat-label>Vehicle</mat-label>
+    <input matInput autocomplete="off" [(ngModel)]="vehicleInput" (keyup)="searchVehicle(vehicleInput)" />
+    <button mat-icon-button color="primary" matSuffix>
+      <mat-icon>search</mat-icon>
+    </button>
+  </mat-form-field>
+</div>
+<br />
+<div
+  style="height: 250px"
+  *ngIf="allDevices?.length == 0"
+  fxLayout="column"
+  fxLayoutAlign="center center"
+  fxLayoutGap="10px"
+>
+  <H4 class="mat-H4"> NO VEHICLE FOUND </H4>
+</div>
+<div *ngIf="!allDevices" fxLayout fxLayoutAlign="center center" style="height: 250px">
+  <mat-spinner color="primary" diameter="35"></mat-spinner>
+</div>
+<div *ngIf="allDevices?.length" fxLayout="column" fxLayoutGap="10px" class="focus">
+  <cdk-virtual-scroll-viewport autoSize style="height: 500px" itemSize="50">
+    <div
+      tabindex="0"
+      *cdkVirtualFor="let device of allDevices; let i = index"
+      hovFocus
+      c-background
+      class="track-list mat-elevation-z2 mb-2"
+      fxLayout
+      fxLayoutAlign="start center"
+      fxLayoutGap="20px"
+      (click)="isFocused ? deviceClicked(device, i) : null"
+      [id]="device.device.id"
+      [ngClass]="{ highlight: device.device.id == selectedRow }"
+      [style]="
+        !device.device || device.disabled
+          ? 'opacity: 0.2'
+          : device.device && TimeService.checkConnectionLost(device.device.lastUpdate)
+          ? 'border: 1px solid #c62020; background: #C62020 !important; color: #FFFFFF;'
+          : null
+      "
+    >
+      <div class="full-w" fxLayout="column" (mouseover)="onHover[i] = true" (mouseout)="onHover[i] = false">
+        <div class="powercut d-flex align-items-center" *ngIf="device.device?.attributes?.alarm == 'powerCut'">
+          <img height="14px" [src]="'assets/powercut.svg'" alt="powercut" />
+          <!-- <mat-icon style="color: #ff0000">info</mat-icon> -->
+          <div class="ms-2">Power Cut</div>
+        </div>
+
+        <div *ngIf="device.device" fxLayout fxLayoutAlign="space-between center" fxLayoutGap="20px">
+          <!-- <p class="m-0 f-12" *ngIf="!device?.lastSeen">{{ 'NO TIME UPDATED' }}</p> -->
+          <p class="m-0 f-12" *ngIf="device.device.lastUpdate">
+            {{ device.lastSeen }}
+          </p>
+          <span fxLayout fxLayoutAlign="start center" fxLayoutGap="10px">
+            <div class="pulse" *ngIf="TimeService.checkConnectionLost(device.device.lastUpdate)"></div>
+            <img
+              height="12px"
+              [matTooltip]="device?.device?.attributes?.rssi"
+              [src]="device.device?.attributes?.rssi > 70 ? 'assets/fullSignal.png' : 'assets/hfSignal.png'"
+              alt=""
+            />
+            <span>
+              <p class="m-0 f-12">
+                {{ misc.speedConverter(device.device?.speed, misc.defaultSettings?.distance) }}
+                {{ misc.defaultSettings?.distance === 'miles' ? 'Mph' : 'Kmph' }}
+              </p>
+            </span>
+            <!-- [src]="onHover[i] ? 'assets/backTracking.png' : 'assets/backTracking2.png'" -->
+            <img
+              *ngIf="device.device?.attributes?.ignition"
+              height="12px"
+              [matTooltip]="'Ignition ON'"
+              [src]="'assets/greenkey1.png'"
+              alt="ignitionKEY"
+            />
+            <img
+              *ngIf="!device.device?.attributes?.ignition"
+              height="12px"
+              [matTooltip]="'Ignition OFF'"
+              [src]="'assets/ignRed.png'"
+              alt="ignitionKEY"
+              style="filter: brightness(2)"
+            />
+            <img
+              height="12px"
+              [matTooltip]="device.device?.attributes?.charge ? 'Charging' : 'Not Charging'"
+              [src]="device.device?.attributes?.charge ? 'assets/greenCharge.png' : 'assets/redCharge.png'"
+              alt=""
+            />
+          </span>
+        </div>
+        <div fxLayout fxLayoutAlign="space-between center">
+          <div>
+            <p class="m-0">{{ device.name || 'NO NAME FOUND' }}</p>
+            <p class="m-0 f-12">{{ device.device?.address || '-' }}</p>
+            <p class="m-0 f-12">
+              Lat: {{ (device.device?.latitude).toFixed(5) || '-' }}, Long:
+              {{ (device.device?.longitude).toFixed(5) || '-' }}
+              <mat-icon
+                (mouseover)="disableClickHandler(true)"
+                (mouseout)="disableClickHandler(false)"
+                *ngIf="device.device?.latitude"
+                class="check-icon"
+                (click)="copyCoord(device.device?.latitude, device.device?.longitude)"
+                matTooltip="Copy coordinates"
+              >
+                content_copy
+              </mat-icon>
+            </p>
+          </div>
+          <div class="d-flex flex-column">
+            <div>
+              <img
+                *ngIf="device.device && !TimeService.checkConnectionLost(device.device?.lastUpdate)"
+                height="17px"
+                width="23px"
+                [matTooltip]="'goto back tracking'"
+                [src]="'assets/backTracking.png'"
+                alt=""
+                (mouseover)="disableClickHandler(true)"
+                (mouseout)="disableClickHandler(false)"
+                (click)="gotoBackTrack(device); bottomSheet.dismiss()"
+              />
+              <img
+                *ngIf="!device.device || device.disabled || TimeService.checkConnectionLost(device.device.lastUpdate)"
+                height="17px"
+                width="23px"
+                [matTooltip]="'goto back tracking'"
+                [src]="onHover[i] ? '/assets/backTracking.png' : '/assets/backTracking2.png'"
+                alt=""
+                (mouseover)="disableClickHandler(true)"
+                (mouseout)="disableClickHandler(false)"
+                (click)="gotoBackTrack(device)"
+              />
+            </div>
+            <div class="mt-2">
+              <ng-container [ngSwitch]="device.device?.attributes?.alarm">
+                <img
+                  height="30px"
+                  [src]="'assets/hard-cornering.svg'"
+                  alt="alarm"
+                  *ngSwitchCase="'hardCornering'"
+                  [matTooltip]="'hard cornering'"
+                />
+                <img
+                  height="30px"
+                  [src]="'assets/hard-break.svg'"
+                  alt="alarm"
+                  *ngSwitchCase="'hardBraking'"
+                  [matTooltip]="'hard braking'"
+                />
+                <img
+                  height="30px"
+                  [src]="'assets/hard-acc.svg'"
+                  alt="alarm"
+                  *ngSwitchCase="'hardAcceleration'"
+                  [matTooltip]="'hard acceleration'"
+                />
+              </ng-container>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </cdk-virtual-scroll-viewport>
+</div>
+<br />

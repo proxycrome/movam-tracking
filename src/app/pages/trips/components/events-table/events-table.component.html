@@ -1,0 +1,111 @@
+<mat-card>
+  <mat-card-content>
+    <ng-container *ngIf="showSpinner">
+      <app-loadingbar-bubble></app-loadingbar-bubble>
+    </ng-container>
+
+    <div class="report-main" style="overflow: scroll">
+      <div class="menu-tab">
+        <div class="d-flex justify-content-between align-items-center menu-tab-container">
+          <h3 class="m-0">
+            Trip Report <small class="ms-2">{{ filteredEventList && filteredEventList.length }} Record(s)</small>
+          </h3>
+
+          <div class="d-flex align-items-center">
+            <div>
+              <ng-container *ngIf="tripDetails && tripDetails.type === 'two-way'; else oneway">
+                <ng-container>
+                  <button mat-button class="mat-stroked-secondary sm-btn me-2" [matMenuTriggerFor]="exportMenu">
+                    <i class="fa fa-share me-2"></i>
+                    Export to Excel
+                  </button>
+                  <mat-menu #exportMenu="matMenu">
+                    <ng-container *ngFor="let action of exportOptions">
+                      <button mat-menu-item (click)="action.handler()">{{ action.label }}</button>
+                    </ng-container>
+                  </mat-menu>
+                </ng-container>
+              </ng-container>
+              <ng-template #oneway>
+                <button mat-button class="mat-stroked-secondary sm-btn me-2" (click)="exportData('trip start')">
+                  <i class="fa fa-share me-2"></i>
+                  Export to Excel
+                </button>
+              </ng-template>
+            </div>
+            <div class="d-flex align-items-center filterby" [matMenuTriggerFor]="actionMenu">
+              Filter by: {{ filterBy }}
+              <span class="material-icons"> arrow_drop_down </span>
+            </div>
+            <mat-menu #actionMenu="matMenu">
+              <ng-container *ngFor="let action of filterOptions">
+                <button mat-menu-item (click)="action.handler()">{{ action.label }}</button>
+              </ng-container>
+            </mat-menu>
+          </div>
+        </div>
+      </div>
+
+      <ng-container>
+        <div class="overflow--wrap pb-2 _visible">
+          <div class="table-wrap">
+            <div class="table-responsive-sm mt-2">
+              <table class="table table-sm m-0">
+                <thead *ngIf="tableIndex == 0">
+                  <tr>
+                    <th>#</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Event</th>
+                    <th>Speed</th>
+                    <th>Address</th>
+                    <th>Coordinates</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    *ngFor="let item of filteredEventList; let i = index"
+                    (click)="isFocused ? rowClick(item, i, $event) : null"
+                    [id]="i.toString() + i.toString() + item.deviceid"
+                    [ngClass]="{ highlight: i == selectedRow }"
+                    tabindex="0"
+                  >
+                    <td>{{ i + 1 }}</td>
+                    <td>{{ item?.eventTime | timezone: 'DD MMM yyyy' }}</td>
+                    <td>{{ item?.eventTime | timezone: 'HH:mm:ss' }}</td>
+                    <td>{{ item?.name }}</td>
+                    <td>
+                      {{ item?.data?.event_attributes && verifyJsonObj(item) ? verifyJsonParse(item) : '---' }}
+                    </td>
+                    <td>{{ item?.address ? item?.address : '---' }}</td>
+                    <td>
+                      <ng-container *ngIf="item?.coordinate; else nocord">
+                        {{ item?.coordinate?.lat.toFixed(5) }}, {{ item?.coordinate?.long.toFixed(5) }}
+                        <mat-icon
+                          class="copy-icon"
+                          matTooltip="Copy coordinates"
+                          (click)="copyCoord(item?.coordinate.lat, item?.coordinate?.long)"
+                        >
+                          content_copy
+                        </mat-icon>
+                      </ng-container>
+                      <ng-template #nocord>
+                        <span>--</span>
+                      </ng-template>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <ng-container *ngIf="!showSpinner && (!filteredEventList || filteredEventList.length === 0)">
+                <div style="height: calc(100% - 64px)" fxLayout="column" class="pt-3" fxLayoutAlign="initial center">
+                  <img src="assets/no-data.svg" style="scale: 0.7" width="100" height="100" />
+                  <label class="f12 text-grey pt-2">No data found</label>
+                </div>
+              </ng-container>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+    </div>
+  </mat-card-content>
+</mat-card>

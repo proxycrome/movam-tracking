@@ -1,0 +1,599 @@
+<div id="report" style="overflow: none" (window:resize)="responsiveDesign()" class="full-h">
+  <app-header
+    [drawer]="drawer"
+    [notification]="notifications"
+    (openBtnSheet)="_openBtmSheet($event)"
+    [mobileDevice]="mobileDevice"
+    (showDirections)="getDirections($event)"
+    (liveDevice)="_setLiveDevice($event)"
+    (getPoiVeh)="_getPoiVeh($event)"
+    (showPoi)="showPOI($event)"
+    [notifyCount]="notifyCount"
+    [screen]="screen"
+    (showMenuType)="showMenuType($event)"
+    [showLiveDataOriginal]="showLiveDataOriginal"
+    [menuType]="menuType"
+  ></app-header>
+  <mat-drawer-container class="full-w sidenav" [hasBackdrop]="mobileDevice ? 'true' : 'false'">
+    <mat-drawer
+      #notifications
+      mode="over"
+      autoFocus="false"
+      class="full-hw notificationIcon no-overflow-y"
+      position="end"
+    >
+      <div *ngIf="mobileDevice" style="background: white" class="full-hw overflow">
+        <app-notifications (countNotifications)="notificationCount($event)"></app-notifications>
+      </div>
+    </mat-drawer>
+    <mat-drawer #drawer class="mat-elevation-z" mode="over" autoFocus="false" disableClose="false">
+      <app-side-nav [mobileDevice]="mobileDevice" [misc]="misc"></app-side-nav>
+    </mat-drawer>
+
+    <mat-drawer-content>
+      <div style="height: calc(100% - 64px)">
+        <agm-map
+          #map
+          class="report-agm-map"
+          draggableCursor="default"
+          draggingCursor="default"
+          [latitude]="6.4"
+          [longitude]="3.3"
+          (mapReady)="mapReady($event)"
+        >
+        </agm-map>
+
+        <div class="desktop-pane desktop-pnne">
+          <!-- Desktop custom draggable icon -->
+          <div *ngIf="!mobileDevice" style="padding-top: 10px"></div>
+
+          <div class="report-body">
+            <!-- Desktop Side Section -->
+            <div fxLayout="column" class="report-side desktop-view">
+              <h3>Select Vehicle</h3>
+              <mat-form-field>
+                <mat-select
+                  #matSelect
+                  #select="matSelect"
+                  placeholder="Vehicle"
+                  [(ngModel)]="selectedVehicle"
+                  (selectionChange)="handleVehicleSelect($event)"
+                  [disabled]="allVeh?.length ? false : true"
+                  multiple
+                >
+                  <mat-select-trigger>
+                    <mat-chip-list>
+                      <mat-chip *ngFor="let item of stripedObjValue; let i = index" [removable]="true">
+                        {{ item }}
+                        <mat-icon matChipRemove (click)="dropItem(i)">cancel</mat-icon>
+                      </mat-chip>
+                    </mat-chip-list>
+                    <span class="more mt-2" *ngIf="vehicleItems.length > 4">
+                      & {{ vehicleItems.length - 4 }} {{ vehicleItems.length - 4 <= 1 ? 'other' : 'others' }}
+                    </span>
+                  </mat-select-trigger>
+                  <div class="search-option">
+                    <mat-icon class="search-icon" matPrefix>search</mat-icon>
+                    <input #text matInput class="search-input" type="text" />
+                    <mat-icon matSuffix class="clear-icon cursor" (click)="text.value = ''; matSelect.close()"
+                      >clear
+                    </mat-icon>
+                  </div>
+                  <mat-option #allSelected (click)="toggleAllSelection()" [value]="0">All</mat-option>
+                  <mat-option
+                    #options
+                    *ngFor="let vehicle of allVeh"
+                    (click)="toggleOne(allSelected, select)"
+                    [value]="vehicle"
+                    [class.hide]="
+                      text.value !== '' && vehicle?.name.toLowerCase().indexOf(text.value.toLowerCase()) == -1
+                    "
+                  >
+                    {{ vehicle?.name ? vehicle.name : 'Vehicle - undefined' }}</mat-option
+                  >
+                </mat-select>
+              </mat-form-field>
+              <div fxLayout fxLayoutAlign="space-between center">
+                <mat-form-field fxFlex="49" appearance="fill">
+                  <mat-label>Start Time</mat-label>
+                  <input
+                    type="time"
+                    autocomplete="off"
+                    matInput
+                    [(ngModel)]="fromTime"
+                    (change)="timeChange($event, 'from')"
+                  />
+                </mat-form-field>
+
+                <mat-form-field fxFlex="49" appearance="fill">
+                  <mat-label>Start Date</mat-label>
+                  <input
+                    type="date"
+                    autocomplete="off"
+                    matInput
+                    [ngModel]="fromDateFilter | date: 'yyyy-MM-dd'"
+                    (ngModelChange)="dateChange($event, 'from')"
+                  />
+                </mat-form-field>
+              </div>
+              <div fxLayout fxLayoutAlign="space-between center">
+                <mat-form-field fxFlex="49" appearance="fill">
+                  <mat-label>End Time</mat-label>
+                  <input
+                    type="time"
+                    autocomplete="off"
+                    [(ngModel)]="toTime"
+                    matInput
+                    (change)="timeChange($event, 'to')"
+                  />
+                </mat-form-field>
+
+                <mat-form-field
+                  fxFlex="49"
+                  appearance="fill"
+                  [ngClass]="{
+                    'is-invalid': _invalidDate
+                  }"
+                >
+                  <mat-label>End Date</mat-label>
+                  <input
+                    type="date"
+                    autocomplete="off"
+                    matInput
+                    [max]="maxDate"
+                    [ngModel]="toDateFilter | date: 'yyyy-MM-dd'"
+                    (ngModelChange)="dateChange($event, 'to')"
+                  />
+                </mat-form-field>
+              </div>
+              <mat-form-field appearance="fill">
+                <mat-label>Select Custom Date</mat-label>
+                <mat-select (selectionChange)="changeCustomDate($event)" [(ngModel)]="selectedCustomDate">
+                  <mat-option *ngFor="let type of customDateType; let i = index" [value]="type">
+                    {{ type }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+              <button hidden #actionBtn data-bs-toggle="modal" data-bs-target="#action_modal"></button>
+              <div class="my-3" *ngIf="_maxLimit">
+                <mat-checkbox (change)="showOptions($event)" [checked]="isChecked"
+                  >Would you like to export the extensive dataset from the data warehouse?</mat-checkbox
+                >
+              </div>
+              <button
+                [disabled]="!selectedVehicle?.length || _invalidDate || showSpinner || exporting"
+                [class]="showSpinner ? 'bck-btn no-event' : 'bck-btn'"
+                mat-raised-button
+                color="primary"
+                (click)="_maxLimit && isChecked ? showModal() : getTamperingReport()"
+              >
+                <div style="display: flex; align-items: center; justify-content: center">
+                  <span>{{ _maxLimit && isChecked ? 'Export from Warehouse' : 'Submit' }}</span>
+                  <mat-icon *ngIf="showSpinner || exporting">
+                    <mat-spinner diameter="20"></mat-spinner>
+                  </mat-icon>
+                </div>
+              </button>
+            </div>
+            <!-- Mobile Side Section -->
+            <div
+              *ngIf="mobileDevice"
+              class="custom-draggable-div"
+              style="display: flex; justify-content: center; width: 100%; z-index: 20; margin-top: 0.5em"
+            >
+              <img [src]="'assets/desktop-dropdown.svg'" />
+            </div>
+            <div *ngIf="!reportIsActive || !mobileDevice" class="mobile-view">
+              <div fxLayout="column" class="report-side">
+                <h3>Select Vehicle</h3>
+                <mat-form-field>
+                  <mat-select
+                    #matSelect_
+                    placeholder="Vehicle"
+                    [(ngModel)]="selectedVehicle"
+                    (selectionChange)="handleVehicleSelect($event)"
+                    [disabled]="allVeh?.length ? false : true"
+                    multiple
+                  >
+                    <mat-select-trigger>
+                      <mat-chip-list>
+                        <mat-chip *ngFor="let item of stripedObjValue; let i = index" [removable]="true">
+                          {{ item }}
+                          <mat-icon matChipRemove (click)="dropItem(i)">cancel</mat-icon>
+                        </mat-chip>
+                      </mat-chip-list>
+                      <span class="more mt-2" *ngIf="vehicleItems.length > 4">
+                        & {{ vehicleItems.length - 4 }} {{ vehicleItems.length - 4 <= 1 ? 'other' : 'others' }}
+                      </span>
+                    </mat-select-trigger>
+
+                    <div class="search-option">
+                      <mat-icon class="search-icon" matPrefix>search</mat-icon>
+                      <input #text_ matInput class="search-input" type="text_" />
+                      <mat-icon matSuffix class="clear-icon cursor" (click)="text_.value = ''; matSelect_.close()"
+                        >clear
+                      </mat-icon>
+                    </div>
+                    <mat-option #allSelected_ (click)="toggleAllSelection_()" [value]="0">All</mat-option>
+                    <mat-option
+                      *ngFor="let vehicle of allVeh"
+                      (click)="toggleOne(allSelected_, select_)"
+                      [class.hide]="
+                        text_.value !== '' && vehicle?.name.toLowerCase().indexOf(text_.value.toLowerCase()) == -1
+                      "
+                      [value]="vehicle"
+                    >
+                      {{ vehicle?.name ? vehicle.name : 'Vehicle - undefined' }}</mat-option
+                    >
+                  </mat-select>
+                </mat-form-field>
+                <div fxLayout fxLayoutAlign="space-between center">
+                  <mat-form-field fxFlex="49" appearance="fill">
+                    <mat-label>Start Time</mat-label>
+                    <input
+                      type="time"
+                      autocomplete="off"
+                      matInput
+                      [(ngModel)]="fromTime"
+                      (change)="timeChange($event, 'from')"
+                    />
+                  </mat-form-field>
+
+                  <mat-form-field fxFlex="49" appearance="fill">
+                    <mat-label>Start Date</mat-label>
+                    <input
+                      type="date"
+                      autocomplete="off"
+                      matInput
+                      [ngModel]="fromDateFilter | date: 'yyyy-MM-dd'"
+                      (ngModelChange)="dateChange($event, 'from')"
+                    />
+                  </mat-form-field>
+                </div>
+                <div fxLayout fxLayoutAlign="space-between center">
+                  <mat-form-field fxFlex="49" appearance="fill">
+                    <mat-label>End Time</mat-label>
+                    <input
+                      type="time"
+                      autocomplete="off"
+                      [(ngModel)]="toTime"
+                      matInput
+                      (change)="timeChange($event, 'to')"
+                    />
+                  </mat-form-field>
+                  <mat-form-field
+                    fxFlex="49"
+                    appearance="fill"
+                    [ngClass]="{
+                      'is-invalid': _invalidDate
+                    }"
+                  >
+                    <mat-label>End Date</mat-label>
+                    <input
+                      type="date"
+                      autocomplete="off"
+                      matInput
+                      [max]="maxDate"
+                      [ngModel]="toDateFilter | date: 'yyyy-MM-dd'"
+                      (ngModelChange)="dateChange($event, 'to')"
+                    />
+                  </mat-form-field>
+                </div>
+                <mat-form-field appearance="fill">
+                  <mat-label>Select Custom Date</mat-label>
+                  <mat-select (selectionChange)="changeCustomDate($event)" [(ngModel)]="selectedCustomDate">
+                    <mat-option *ngFor="let type of customDateType; let i = index" [value]="type">
+                      {{ type }}
+                    </mat-option>
+                  </mat-select>
+                </mat-form-field>
+                <button
+                  [disabled]="!selectedVehicle?.length || _invalidDate || showSpinner || exporting"
+                  [class]="showSpinner ? 'bck-btn no-event' : 'bck-btn'"
+                  mat-raised-button
+                  color="primary"
+                  (click)="!_maxLimit ? getTamperingReport() : showModal()"
+                >
+                  <div style="display: flex; align-items: center; justify-content: center">
+                    <span>{{ !_maxLimit ? 'Submit' : 'Export from Warehouse' }}</span>
+                    <mat-icon *ngIf="showSpinner">
+                      <mat-spinner diameter="20"></mat-spinner>
+                    </mat-icon>
+                  </div>
+                </button>
+              </div>
+            </div>
+            <div *ngIf="reportIsActive || !mobileDevice" class="report-main">
+              <div
+                *ngIf="!mobileDevice"
+                class="custom-draggable-div"
+                style="display: flex; justify-content: center; width: 100%; z-index: 20; margin-top: 0.5em"
+              >
+                <img [src]="'assets/desktop-dropdown.svg'" />
+              </div>
+              <div fxLayout="row" fxLayoutAlign="space-between space-between">
+                <h3>Tampering Report</h3>
+                <div style="display: flex">
+                  <div
+                    (click)="_maxLimit && isChecked ? showModal() : sourceReportInfo()"
+                    [class]="
+                      !selectedVehicle?.length ? 'export exporting' : exporting ? 'export exporting' : 'export cursor-p'
+                    "
+                  >
+                    <img
+                      style="margin-right: 10px"
+                      [src]="
+                        !selectedVehicle?.length
+                          ? 'assets/report-export-disabled.svg'
+                          : exporting
+                          ? 'assets/report-export-disabled.svg'
+                          : 'assets/report-export.svg'
+                      "
+                    />
+                    <h3 *ngIf="!mobileDevice && !(_maxLimit && isChecked)">
+                      {{ exporting ? 'Exporting To Excel' : 'Export To Excel' }}
+                    </h3>
+                    <h3 *ngIf="!mobileDevice && (_maxLimit && isChecked)">
+                      {{ exporting ? 'Exporting From Warehouse' : 'Export From Warehouse' }}
+                    </h3>
+                  </div>
+                  <img
+                    (click)="resetReportState(true)"
+                    *ngIf="mobileDevice"
+                    src="assets/reset-report.svg"
+                    style="margin-left: 10px"
+                  />
+                </div>
+              </div>
+              <ng-container *ngIf="showSpinner">
+                <app-loadingbar-bubble></app-loadingbar-bubble>
+              </ng-container>
+              <ng-container *ngIf="!showSpinner && (!reports || reports.length === 0)">
+                <div style="height: calc(100% - 64px)" fxLayout="column" class="pt-5" fxLayoutAlign="initial center">
+                  <img src="assets/no-data.svg" />
+                  <label class="f12 text-grey pt-4">No data found</label>
+                </div>
+              </ng-container>
+
+              <ng-container *ngIf="reports && reports.length !== 0 && reports.length <= 2500">
+                <div [ngStyle]="{ height: dynamicHeight ? dynamicHeight + 'px' : 'initial' }" style="overflow: auto">
+                  <div class="table-wrap">
+                    <table style="width: 100%" mat-table [dataSource]="dataSource">
+                      <ng-container
+                        *ngFor="let disCol of displayedColumns; let colIndex = index; let last = last"
+                        [matColumnDef]="disCol"
+                      >
+                        <th mat-header-cell *matHeaderCellDef>
+                          {{ disCol }}
+                        </th>
+                        <ng-container *ngIf="colIndex === 0">
+                          <td mat-cell *matCellDef="let element; let i = index">
+                            {{ i + 1 }}
+                          </td>
+                        </ng-container>
+
+                        <ng-container *ngIf="disCol == 'time of tampering'">
+                          <td mat-cell *matCellDef="let element">
+                            {{ time.formatDate(element['time']) }}
+                          </td>
+                        </ng-container>
+                        <ng-container *ngIf="disCol == 'vehicle reg no'">
+                          <td mat-cell *matCellDef="let element">
+                            {{ element['vehicleRegNo'] }}
+                          </td>
+                        </ng-container>
+                        <ng-container *ngIf="disCol == 'address'">
+                          <td mat-cell *matCellDef="let element">
+                            {{ element.address ? _truncateString(element['address'], 30) : '---' }}
+                          </td>
+                        </ng-container>
+                        <ng-container *ngIf="disCol == 'speed (kmph)'">
+                          <td mat-cell *matCellDef="let element">
+                            {{ misc.speedConverter(element['speed'].toFixed(1), misc.defaultSettings?.distance) + '' }}
+                          </td>
+                        </ng-container>
+                        <ng-container *ngIf="disCol == 'coordinates'">
+                          <td mat-cell *matCellDef="let element">
+                            Lat: {{ element['latitude'].toFixed(4) }}, Long: {{ element['longitude'].toFixed(4) }}
+                            <mat-icon
+                              class="copy-icon"
+                              matTooltip="Copy coordinates"
+                              (click)="copyCoord(element.latitude, element.longitude)"
+                              (mouseover)="disableClickHandler(true)"
+                              (mouseout)="disableClickHandler(false)"
+                            >
+                              content_copy
+                            </mat-icon>
+                          </td>
+                        </ng-container>
+                        <td mat-cell *matCellDef="let element">
+                          {{ element[concatColumnString(disCol)] }}
+                        </td>
+                      </ng-container>
+                      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                      <tr
+                        (click)="isFocused ? rowClick(reports, row, rowIndex, rowIndex) : null"
+                        [id]="rowIndex.toString() + rowIndex.toString() + row.deviceId"
+                        [style]="row.clicked ? 'background-color: #FFEFBB;' : ''"
+                        mat-row
+                        *matRowDef="let row; let rowIndex = index; columns: displayedColumns"
+                      ></tr>
+                      <!-- Row shown when there is no matching data. -->
+                    </table>
+                    <ng-container *ngIf="remainder">
+                      <div class="remainder d-flex align-items-center justify-content-center py-3">
+                        <p>+{{ remainder }} more records -</p>
+                        <button mat-stroked-button (click)="sourceReportInfo()" [disabled]="exporting">
+                          <div class="d-flex align-items-center justify-content-center">
+                            <span>Click to export</span>
+                            <mat-icon *ngIf="exporting">
+                              <mat-spinner diameter="20"></mat-spinner>
+                            </mat-icon>
+                          </div>
+                        </button>
+                      </div>
+                    </ng-container>
+                  </div>
+                </div>
+              </ng-container>
+            </div>
+          </div>
+        </div>
+      </div>
+    </mat-drawer-content>
+  </mat-drawer-container>
+</div>
+
+<div class="modal fade" id="action_modal" tabindex="-1" role="dialog" data-bs-backdrop="static">
+  <div class="modal-dialog modal-wrapper">
+    <div class="modal-content-wrap">
+      <div class="modal-body">
+        <div class="header-top d-flex justify-content-end align-items-center px-4 py-3">
+          <div (click)="closeModal()">
+            <mat-icon data-bs-dismiss="modal" class="cursor" #closeBtn>close</mat-icon>
+          </div>
+        </div>
+        <div class="container">
+          <div class="pb-3 px-4">
+            <div class="center">
+              <div class="d-flex justify-content-center my-4">
+                <!-- <img src="assets/rocket.gif" alt="success" /> -->
+              </div>
+              <p class="f30 bold-text text-center">
+                Action Required
+                <span class="block sm-txt normal-text"
+                  >The selected vehicle has over 2500+ records and will take longer to process.
+                  <br />
+                  Would you like to export the extensive dataset from the data warehouse?
+                </span>
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex justify-content-center align-items-center pt-3 pb-5">
+          <button type="button" mat-flat-button class="me-3" (click)="showModal()">Export from Warehouse</button>
+          <button type="button" mat-stroked-button class="btn--danger" data-bs-dismiss="modal" (click)="closeModal()">
+            No
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="warehouse-modal" role="dialog" #warehouseModal>
+  <div class="modal-dialog modal-wrapper">
+    <div class="modal-content-wrap">
+      <div class="modal-body">
+        <div class="header-top d-flex justify-content-end align-items-center px-4 py-3">
+          <div (click)="hideModal()">
+            <mat-icon data-bs-dismiss="modal" class="cursor" #closeBtn1>close</mat-icon>
+          </div>
+        </div>
+        <div class="container">
+          <div class="pb-3 px-4">
+            <div class="center">
+              <div class="d-flex justify-content-center my-4">
+                <h3>Enter the following details</h3>
+              </div>
+              <form [formGroup]="reportForm">
+                <div>
+                  <div class="w-full input">
+                    <label>Report Name</label>
+                    <input type="text" placeholder="Enter report name" formControlName="reportName" />
+                  </div>
+                </div>
+                <div class="input">
+                  <label class="mb-2">Recipient Email(s)</label>
+                  <div
+                    class="mat-chip-wrapper"
+                    [ngClass]="{
+                      'is-invalid':
+                        reportForm.controls['recipientEmails'].hasError('required') &&
+                        reportForm.controls['recipientEmails'].touched
+                    }"
+                  >
+                    <mat-chip-list #chipList>
+                      <mat-chip *ngFor="let chip of emails" [selectable]="selectable" (removed)="remove(chip)">
+                        {{ chip }}
+                        <mat-icon matChipRemove>cancel</mat-icon>
+                      </mat-chip>
+                      <input
+                        placeholder="Enter recipient email(s)..."
+                        [matChipInputFor]="chipList"
+                        formControlName="recipientEmails"
+                        [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
+                        (matChipInputTokenEnd)="add($event)"
+                        [ngClass]="{
+                          'is-invalid':
+                            reportForm.controls['recipientEmails'].hasError('required') &&
+                            reportForm.controls['recipientEmails'].touched
+                        }"
+                        [style.display]="!exporting ? 'block' : 'none'"
+                      />
+                    </mat-chip-list>
+                  </div>
+                  <div style="color: #243040" class="d-flex align-items-center my-2">
+                    <mat-icon>info</mat-icon>
+                    <div class="ms-2">Kindly press the 'Enter' key after inputting your email address.</div>
+                  </div>
+                </div>
+                <div class="d-flex justify-content-center align-items-center pt-3 pb-5">
+                  <button
+                    type="button"
+                    mat-flat-button
+                    class="me-3"
+                    (click)="_requestWarehouseReport()"
+                    [disabled]="waiting || !reportForm.valid"
+                  >
+                    Export from Warehouse <mat-spinner diameter="20" *ngIf="waiting"></mat-spinner>
+                  </button>
+                  <button
+                    type="button"
+                    mat-stroked-button
+                    class="btn--danger"
+                    data-bs-dismiss="modal"
+                    (click)="hideModal()"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="close-info-modal" role="dialog" #closeInfoModal>
+  <div class="modal-dialog modal-wrapper">
+    <div class="modal-content-wrap">
+      <div class="modal-body">
+        <div class="header-top d-flex justify-content-end align-items-center px-4 py-3">
+          <div (click)="hideModal('close-info')">
+            <mat-icon data-bs-dismiss="modal" class="cursor" #closeBtn2>close</mat-icon>
+          </div>
+        </div>
+        <div class="container">
+          <div class="pb-3 px-4">
+            <div class="center">
+              <p class="f30 bold-text text-center">
+                <span class="block sm-txt normal-text"
+                  >This report will be processed and sent to your email within the next 30 minutes.
+                  <br />
+                  You can view information about this report by clicking on the following link.
+                  <a [routerLink]="'/schedules/view-warehouse-reports'">View Report Info</a>
+                </span>
+              </p>
+              <div class="d-flex justify-content-center align-items-center pt-3 pb-5">
+                <button type="button" mat-flat-button class="me-3" (click)="hideModal('close-info')">Close</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

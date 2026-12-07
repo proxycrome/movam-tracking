@@ -1,0 +1,103 @@
+.pro-image {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+header {
+  position: fixed;
+  left: 0px;
+  right: 0px;
+  top: 0px;
+  z-index: 40;
+  padding: 1em;
+}
+.font {
+  color: #222f42;
+}
+
+.nav {
+  position: absolute;
+  top: 2%;
+}
+.sidenav {
+  position: relative;
+  // height: calc(100vh - 64px);
+}
+.mob-sidenav {
+  height: 100%;
+}
+
+@media screen and (min-width: 320px) and (max-width: 767px) {
+  header {
+    position: relative;
+  }
+  .marker {
+    top: 13.5%;
+    left: 10px;
+    height: -webkit-max-content;
+    height: max-content;
+    width: 60px;
+    // zoom: 0.9;
+    transform: scale(0.9);
+    transform-origin: 0 0;
+
+    > div {
+      margin-bottom: 0 !important;
+    }
+  }
+  .coord p {
+    font-size: 10px;
+  }
+  .map-tool {
+    width: 40px;
+    height: 130px;
+    top: 70%;
+    left: 10px;
+  }
+  .slider {
+    width: 0;
+    height: 0;
+  }
+  .togg {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  .mat-drawer {
+    left: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    width: 75%;
+  }
+  .mb-res {
+    display: none;
+  }
+
+  .sidenav {
+    height: calc(100% - 56px);
+  }
+
+  .status-c {
+    border-right: none;
+    border-bottom: 1px solid #eee;
+    .child {
+      padding: 5px;
+      border-bottom: none;
+    }
+    .child-no-b {
+      padding: 5px;
+    }
+    .desc {
+      color: #424242;
+      text-align: center;
+      font-size: 11px;
+    }
+  }
+
+  .close-livedevice {
+    background-color: #e7e0e0;
+    padding: 5px;
+    border-radius: 5px;
+    margin-left: 10px;
+  }
+}

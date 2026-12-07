@@ -1,0 +1,87 @@
+<mat-drawer
+  #drawer
+  class="details-drawer mat-elevation-z"
+  mode="over"
+  opened="true"
+  autoFocus="false"
+  disableClose="false"
+>
+  <div class="in-drawer-lt w-nine" fxLayout="column" fxLayoutAlign="center center">
+    <div class="w-nine p-2 d-flex justify-content-between align-items-center">
+      <p class="white f-15 m-0 f-600">Location</p>
+    </div>
+    <div class="overflow no-overflow-x main-drawer full-w" fxLayout="column" fxLayoutAlign="start center">
+      <div class="w-nine wrapper-container h-100">
+        <div class="d-flex flex-column h-100">
+          <div class="grid">
+            <div class="input">
+              <app-places
+                [value]="placevalue"
+                [handleAdressSearch]="handleAdressSearch"
+                [placeholder]="'Quick search'"
+                [disbl]="false"
+                [autoComplete]="'off'"
+                [keyId]="keyIdentifier"
+              ></app-places>
+            </div>
+          </div>
+          <div class="grid mb-2">
+            <mat-form-field appearance="standard">
+              <input matInput [(ngModel)]="name" placeholder="Location name" />
+            </mat-form-field>
+          </div>
+          <div class="grid mb-2">
+            <mat-form-field appearance="standard">
+              <input matInput [(ngModel)]="address" placeholder="Location address" />
+            </mat-form-field>
+          </div>
+          <div class="grid grid--1fr--1fr grid-gap-15">
+            <div class="d-flex flex-column">
+              <label>Latitude</label>
+            </div>
+            <div class="d-flex flex-column">
+              <label>Longitude</label>
+            </div>
+          </div>
+          <ng-container *ngIf="selectedPolyCoords.length === 0">
+            <div class="grid grid--1fr--1fr grid-gap-15">
+              <div class="d-flex flex-column">
+                <small>N/A</small>
+              </div>
+              <div class="d-flex flex-column">
+                <small>N/A</small>
+              </div>
+            </div>
+          </ng-container>
+          <ng-container *ngIf="selectedPolyCoords.length > 0">
+            <div class="mt-3" *ngFor="let coords of selectedPolyCoords; let i = index">
+              <div class="grid grid--1fr--1fr grid-gap-15">
+                <div class="d-flex flex-column">
+                  <small>{{ coords.lat }}</small>
+                </div>
+                <div class="d-flex flex-column">
+                  <small>{{ coords.lng }}</small>
+                </div>
+              </div>
+            </div>
+          </ng-container>
+          <div class="pt-4 mt-auto pb-3">
+            <button
+              class="w-100 action-btn"
+              [disabled]="
+                selectedPolyCoords.length == 0 || address === '' || name === '' || !isPolygonOnPoint || !isAreaAccepted
+              "
+              mat-raised-button
+              (click)="saveLocationDetails()"
+            >
+              <div style="display: flex; align-items: center; justify-content: center">
+                <span>Add Location</span>
+                <mat-spinner *ngIf="isBusy"></mat-spinner>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</mat-drawer>

@@ -1,0 +1,86 @@
+<mat-drawer-container class="full-w sidenav" [hasBackdrop]="mobileDevice ? 'true' : 'false'">
+  <mat-drawer #notification mode="over" autoFocus="false" class="full-hw notificationIcon no-overflow-y" position="end">
+    <div *ngIf="mobileDevice" style="background: white" class="full-hw overflow">
+      <app-notifications (countNotifications)="notificationCount($event)"></app-notifications>
+    </div>
+  </mat-drawer>
+  <mat-drawer #drawer class="mat-elevation-z" mode="over" autoFocus="false" disableClose="false">
+    <div *ngIf="mobileDevice" class="mob-sidenav bck-color">
+      <mat-card class="mat-elevation-z bck-color">
+        <mat-card-header>
+          <div mat-card-avatar>
+            <button *ngIf="!misc?.authUser?.image" mat-icon-button class="user-icon">
+              <mat-icon>person</mat-icon>
+            </button>
+            <img *ngIf="misc?.authUser?.image" [src]="misc?.authUser?.image" class="pro-image" />
+            <p class="m-0 gray"></p>
+          </div>
+
+          <mat-card-title>{{ misc?.authUser?.name }}</mat-card-title>
+          <mat-card-subtitle style="word-break: break-word">{{ misc?.authUser?.email }}</mat-card-subtitle>
+        </mat-card-header>
+      </mat-card>
+      <mat-divider></mat-divider>
+      <div>
+        <mat-action-list>
+          <button class="secondary" mat-list-item (click)="changeMenuType('lt', drawer)">
+            <span fxLayout fxLayoutAlign="start center">
+              <img
+                style="width: 20px; margin: 0 10px 0 3px; object-fit: scale-down"
+                src="assets/liveTracking.png"
+                class="cursor-p"
+              />
+              <h3 class="m-0 f-16 primary">Live Tracking</h3>
+            </span>
+          </button>
+          <button
+            *ngIf="misc?.authUser?.role !== 'shipper'"
+            class="secondary"
+            mat-list-item
+            routerLink="/back-tracking"
+          >
+            <mat-icon class="cursor-p m-right10">swap_horiz</mat-icon>
+            Backtracking
+          </button>
+          <button
+            *ngIf="misc?.authUser?.role !== 'shipper'"
+            class="secondary"
+            mat-list-item
+            (click)="changeMenuType('poi', drawer)"
+          >
+            <mat-icon class="cursor-p m-right10">flag</mat-icon>
+            Point Of Interest
+          </button>
+          <button class="secondary" mat-list-item [routerLink]="['/settings']">
+            <mat-icon class="cursor-p m-right10">settings</mat-icon>
+            Settings
+          </button>
+          <button *ngIf="misc?.authUser?.role !== 'shipper'" mat-menu-item (click)="gotoReport('p-report')">
+            <span fxLayout fxLayoutAlign="start center" fxLayoutGap="10px">
+              <img style="width: 20px; object-fit: scale-down" src="assets/p-report.svg" class="cursor-p" />
+              <h3 class="m-0 f-16 primary">Parking Report</h3>
+            </span>
+          </button>
+          <button *ngIf="misc?.authUser?.role !== 'shipper'" mat-menu-item (click)="gotoReport('s-report')">
+            <span fxLayout fxLayoutAlign="start center" fxLayoutGap="10px">
+              <img style="width: 20px; object-fit: scale-down" src="assets/s-report.svg" class="cursor-p" />
+              <h3 class="m-0 f-16 primary">General Summary Report</h3>
+            </span>
+          </button>
+          <button *ngIf="misc?.authUser?.role !== 'shipper'" mat-menu-item (click)="gotoReport('report/geofencing')">
+            <span fxLayout fxLayoutAlign="start center" fxLayoutGap="10px">
+              <img style="width: 20px; object-fit: scale-down" src="assets/geo-fence.svg" class="cursor-p" />
+              <h3 class="m-0 f-16 primary">Geofence Report</h3>
+            </span>
+          </button>
+          <button *ngIf="misc?.authUser?.role !== 'shipper'" mat-menu-item (click)="gotoReport('report/over-speeding')">
+            <span fxLayout fxLayoutAlign="start center" fxLayoutGap="10px">
+              <img style="width: 20px; object-fit: scale-down" src="assets/overspeeding.svg" class="cursor-p" />
+              <h3 class="m-0 f-16 primary">Overspeeding Report</h3>
+            </span>
+          </button>
+        </mat-action-list>
+      </div>
+    </div>
+  </mat-drawer>
+</mat-drawer-container>

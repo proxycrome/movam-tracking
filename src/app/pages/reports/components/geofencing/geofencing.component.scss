@@ -1,0 +1,340 @@
+.mat-standard-chip {
+  border-radius: 0px !important;
+  &.mat-chip-with-trailing-icon {
+    padding-left: 9px;
+  }
+}
+
+.more {
+  display: block;
+  margin-top: 1em;
+  font-size: 12px;
+}
+.copy-icon {
+  height: 20px;
+  width: 20px;
+  line-height: 20px;
+  font-size: 15px;
+  margin-left: 2.4rem;
+  cursor: pointer;
+}
+.notificationIcon {
+  width: 100% !important;
+}
+.search-option {
+  display: flex;
+  border: 1px solid #ccc;
+  padding: 7px;
+  margin-bottom: 0em;
+}
+.hide {
+  display: none;
+}
+#report {
+  * {
+    box-sizing: border-box;
+  }
+
+  .mat-toolbar {
+    box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
+    // border-bottom: solid 3px #E8E8E8;
+  }
+
+  .pro-image {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+  }
+
+  .report-body {
+    display: flex;
+    height: calc(100% - 31px);
+    // height: 100%;
+
+    .report-side {
+      width: 20%;
+      border-right: solid 3px #e8e8e8;
+      padding: 20px;
+      height: 300px;
+      overflow-y: scroll;
+
+      h3 {
+        margin: 0;
+        font-weight: 500;
+      }
+
+      ::ng-deep .ng-select.ng-select-multiple .ng-select-container .ng-value-container .ng-value {
+        background-color: #222f42;
+      }
+
+      .no-event {
+        pointer-events: none;
+      }
+      @media screen and (min-width: 1200px) and (max-width: 1439px) {
+        height: 300px;
+      }
+    }
+
+    .report-main {
+      padding: 0 20px;
+      margin-top: 0px;
+      width: 80%;
+      overflow-y: auto;
+      zoom: 80%;
+
+      > div:first-child {
+        // margin-bottom: 20px;
+      }
+
+      .export {
+        display: flex;
+      }
+
+      .exporting {
+        pointer-events: none;
+        cursor: not-allowed;
+
+        * {
+          color: #0000005e;
+        }
+      }
+
+      h3 {
+        margin: 0;
+        font-weight: 500;
+      }
+
+      .veh-accordion {
+        .mat-expansion-panel {
+          margin-bottom: 10px;
+          box-shadow: none;
+          border: 1px solid #e0e7ed;
+
+          ::ng-deep .mat-expansion-panel-body {
+            border-top: 1px solid #e0e7ed;
+            padding: 0;
+            max-height: 400px;
+            overflow-y: auto;
+
+            .report-header-row {
+              background-color: #f9f9f9;
+
+              th {
+                font-weight: bold;
+              }
+            }
+          }
+
+          table {
+            mat-row,
+            mat-header-row,
+            mat-footer-row,
+            th.mat-header-cell,
+            td.mat-cell,
+            td.mat-footer-cell {
+              border-bottom-color: transparent;
+            }
+
+            .mat-header-cell {
+              font-size: 14px;
+            }
+          }
+        }
+      }
+      @media screen and (min-width: 1200px) and (max-width: 1439px) {
+        zoom: 90%;
+      }
+    }
+  }
+
+  .bck-btn {
+    &:not([disabled]) {
+      background-color: #222f42;
+    }
+
+    mat-icon {
+      top: 2px;
+      position: relative;
+      padding-left: 10px;
+      margin-right: 10px;
+
+      ::ng-deep circle,
+      .mat-spinner circle {
+        stroke: white !important;
+      }
+    }
+  }
+
+  ::ng-deep .cupertino-pane-wrapper.custom-cupertino-class-d .pane {
+    max-width: 100%;
+    border-radius: 0;
+    padding-top: 0;
+
+    .draggable {
+      height: initial;
+    }
+  }
+
+  // disable text selection highlighting
+  @mixin disable-selection {
+    -webkit-touch-callout: none; /* iOS Safari */
+    -webkit-user-select: none; /* Safari */
+    -khtml-user-select: none; /* Konqueror HTML */
+    -moz-user-select: none; /* Firefox */
+    -ms-user-select: none; /* Internet Explorer/Edge */
+    user-select: none; /* Non-prefixed version, currently supported by Chrome and Opera */
+  }
+
+  ::ng-deep .cupertino-pane-wrapper.custom-cupertino-class-d {
+    // @include disable-selection;
+  }
+
+  .report-agm-map {
+    height: calc(100% - 70px);
+    width: 100%;
+
+    ::ng-deep .gm-style-iw {
+      .report-info-window {
+        display: flex;
+        align-items: center;
+
+        > div:first-child {
+          margin-right: 10px;
+          font-weight: 500;
+        }
+      }
+    }
+  }
+
+  @media only screen and (max-width: 640px) {
+    .report-body {
+      flex-direction: column;
+
+      .report-main {
+        width: 100%;
+        height: calc(100% - 43px);
+
+        .veh-accordion {
+          .g-summary-list > div {
+            display: flex;
+            flex-direction: column;
+
+            span {
+              font-size: 0.9rem;
+              padding: 15px;
+            }
+
+            span:first-child {
+              font-weight: 500;
+              background-color: #f9f9f9;
+            }
+          }
+
+          td {
+            // min-width: 105px;
+            white-space: nowrap;
+            padding-right: 10px;
+          }
+
+          th {
+            white-space: nowrap;
+          }
+        }
+      }
+
+      .report-side {
+        width: 100%;
+        border-right: initial;
+      }
+    }
+
+    .desktop-view {
+      display: none !important;
+    }
+
+    .report-agm-map {
+      height: calc(100% - 10px);
+
+      ::ng-deep .gm-style-iw {
+        max-width: 250px !important;
+      }
+    }
+  }
+
+  @media only screen and (min-width: 641px) {
+    .mobile-view {
+      display: none !important;
+    }
+
+    .report-body {
+      margin-top: 10px;
+    }
+  }
+
+  ::ng-deep .cupertino-pane-wrapper.custom-cupertino-class .pane {
+    padding-top: 0px;
+
+    .draggable {
+      z-index: 10;
+    }
+  }
+}
+/* styles for scroll-bar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+/* Track */
+::-webkit-scrollbar-track {
+  background: rgba(#f7f7f7, 0.3);
+  border-radius: 5px;
+}
+/* Handle */
+::-webkit-scrollbar-thumb {
+  // background: #c1c1c1;
+  background: #c1c1c1;
+  border-radius: 5px;
+}
+
+/* Handle on hover */
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(#000, 0.5);
+}
+
+::ng-deep {
+  .virtual-scroll {
+    min-height: 400px;
+  }
+  @media only screen and (max-width: 640px) {
+    div[role='listbox'] {
+      min-width: -webkit-fill-available !important;
+    }
+  }
+}
+
+.mat-chip-wrapper {
+  padding: 0.62em 1em;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  input {
+    border: none;
+    width: 100%;
+    &:focus {
+      outline: none;
+    }
+  }
+  &.is-invalid {
+    border: 1px solid #f44336 !important;
+  }
+}
+.mat-chip.mat-standard-chip {
+  background: #243040;
+  color: #fff;
+  border-radius: 4px;
+  justify-content: space-between !important;
+  padding: 0px 13px;
+  mat-icon {
+    color: white;
+    opacity: 1;
+  }
+}

@@ -1,0 +1,116 @@
+@import 'src/styles.scss';
+
+::ng-deep .details-drawer,
+.mat-drawer {
+  background: transparent;
+  box-shadow: none !important;
+  width: 369px;
+  top: 13em;
+  left: 4em;
+
+  .in-drawer-lt {
+    border-radius: 15px;
+    background-color: #222f42;
+    height: 100%;
+  }
+
+  .main-drawer {
+    height: 100%;
+    width: 100%;
+    background-color: $white;
+    border-radius: 15px;
+    z-index: 1;
+  }
+  .w-nine.wrapper-container {
+    padding: 1em 0.5em;
+  }
+  .details-sec {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    li {
+      display: flex;
+      align-items: center;
+      margin-bottom: 3em;
+      .item-col {
+        margin-left: 10px;
+        text-overflow: ellipsis;
+        overflow: hidden;
+        white-space: nowrap;
+        width: 76%;
+        label {
+          font-size: 13px;
+        }
+        span {
+          display: block;
+          font-size: 10px;
+          color: rgba(51, 51, 51, 1);
+          text-overflow: ellipsis;
+          overflow: hidden;
+          white-space: nowrap;
+          width: 76%;
+        }
+      }
+
+      .icon {
+        position: relative;
+        top: 0px;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border-radius: 50%;
+        background: rgba($blue, 0.1);
+        &::after {
+          content: '';
+          position: absolute;
+          left: 1.3em;
+          top: 3.7em;
+          width: 2px;
+          height: 18px;
+          border: 1px dashed #e3e3e3;
+        }
+      }
+      &:first-child {
+        .icon {
+          background: $pink;
+        }
+      }
+
+      &:last-child {
+        margin-bottom: 0em;
+
+        .icon {
+          background: rgba($green, 0.2);
+          &::after {
+            display: none;
+          }
+        }
+      }
+    }
+    .block-line {
+      margin-bottom: 3em;
+      &:last-child {
+        margin-bottom: 0em;
+        .path-line-circ::after {
+          display: none;
+        }
+      }
+    }
+  }
+
+  .determinant {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    span {
+      font-size: 12px;
+      margin-left: 10px;
+      color: #a3acbf;
+    }
+    mat-icon {
+      transform: scale(0.7);
+    }
+  }
+}

@@ -1,0 +1,104 @@
+<section>
+  <div class="px-5">
+    <button class="w-full" mat-flat-button (click)="generatePdf()">Download PDF</button>
+  </div>
+  <div class="main" id="trip-content">
+    <div class="main-logo">
+      <img src="assets/movam-logo.svg" />
+    </div>
+    <div class="main-content">
+      <h1>Trip Details</h1>
+      <div class="grid grid--1fr--1fr grid-gap-15 mb-3">
+        <div class="d-flex gap-2 align-items-center">
+          <span>Trip ID:</span>
+          <h3>{{ singleTrip?.name }}</h3>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+          <span>Vehicle No:</span>
+          <h3>{{ singleTrip?.vehicle.number }}</h3>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+          <span>Trip Type:</span>
+          <h3>{{ singleTrip?.type === 'two-way' ? 'Two Way' : 'One Way' }}</h3>
+        </div>
+        <div class="d-flex gap-2 align-items-start">
+          <span class="m-1">Driver:</span>
+          <div class="d-flex flex-column">
+            <h3>{{ singleTrip?.driver.name }}</h3>
+            <h3>{{ singleTrip?.driver.phoneNumber }}</h3>
+          </div>
+        </div>
+      </div>
+      <hr />
+      <div class="mb-4">
+        <h3 class="mb-2">Journey Summary</h3>
+        <div class="grid grid--1fr--1fr">
+          <div class="d-flex justify-content-center gap-2 align-items-center edges">
+            <span>Est. Journey Time:</span>
+            <h3>{{ singleTrip?.estimatedJourneyTime ? singleTrip?.estimatedJourneyTime : '0' }} mins</h3>
+          </div>
+          <div class="d-flex justify-content-center gap-2 align-items-center edges">
+            <span>Total Est. Distance:</span>
+            <h3>
+              {{
+                singleTrip?.route?.tileGeofence.duration
+                  ? (singleTrip?.route?.tileGeofence.distance / 1000).toFixed(2)
+                  : '--'
+              }}
+              km
+            </h3>
+          </div>
+          <div class="d-flex justify-content-center gap-2 align-items-center edges">
+            <span>Stop Point Duration:</span>
+            <h3>{{ singleTrip?.stopPointDuration ? singleTrip?.stopPointDuration : '0' }} mins</h3>
+          </div>
+          <div class="d-flex justify-content-center gap-2 align-items-center edges">
+            <span>Speed Limit:</span>
+            <h3>{{ singleTrip?.route?.speedLimit }} km/h</h3>
+          </div>
+        </div>
+      </div>
+      <hr />
+      <div class="mb-3">
+        <h3 class="mb-2">Route</h3>
+        <div class="d-flex gap-4 justify-content-between align-items-center">
+          <div class="d-flex flex-1 flex-column align-items-center">
+            <span>(Start)</span>
+            <h3 class="center">{{ singleTrip?.route?.sourcePoint.name }}</h3>
+          </div>
+          <div class="hori-dot flex-1"></div>
+          <div class="d-flex flex-1 flex-column align-items-center">
+            <span>(Destination)</span>
+            <h3 class="center">{{ singleTrip?.route?.destinationPoint.name }}</h3>
+          </div>
+        </div>
+      </div>
+      <div class="mb-3">
+        <h3 class="mb-2">Details</h3>
+        <ol>
+          <li>
+            <span>Start Point: {{ singleTrip?.route?.sourcePoint.name }}</span>
+            <ul>
+              <li>{{ singleTrip?.route?.sourcePoint.address }}</li>
+            </ul>
+          </li>
+          <li *ngIf="singleTrip?.route.stopPoint.length">
+            <span>Stop Points</span>
+            <ul>
+              <li *ngFor="let point of singleTrip?.route?.stopPoint; let i = index">
+                ({{ point.name }}) {{ point.address }}
+              </li>
+            </ul>
+          </li>
+          <li>
+            <span>Destination: {{ singleTrip?.route?.destinationPoint.name }}</span>
+            <ul>
+              <li>{{ singleTrip?.route?.destinationPoint.address }}</li>
+            </ul>
+          </li>
+        </ol>
+      </div>
+      <hr />
+    </div>
+  </div>
+</section>

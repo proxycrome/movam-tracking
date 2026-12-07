@@ -1,0 +1,128 @@
+<div id="main" style="overflow-y: hidden" (window:resize)="responsiveDesign()" class="full-h">
+  <app-header [drawer]="drawer" [mobileDevice]="mobileDevice" [menuType]="menuType"></app-header>
+  <div class="top-nav-section">
+    <button mat-icon-button (click)="gotoRoute()">
+      <mat-icon>west</mat-icon>
+    </button>
+    <div class="grid grid-gap-15 ms-5">
+      <aside>
+        <div class="icon">
+          <img src="assets/fire_truck.svg" alt="icon" />
+        </div>
+        <label>Source Location</label>
+      </aside>
+      <aside>
+        <div class="icon">
+          <img src="assets/stop-point-icon.svg" alt="icon" />
+        </div>
+        <label>Stop Point</label>
+      </aside>
+      <aside>
+        <div class="icon">
+          <img src="assets/deviation_out_icon.svg" alt="icon" />
+        </div>
+        <label>Deviation Out</label>
+      </aside>
+      <aside>
+        <div class="icon">
+          <img src="assets/deviation_in_icon.svg" alt="icon" />
+        </div>
+        <label>Deviation In</label>
+      </aside>
+      <aside>
+        <div class="icon">
+          <img src="assets/pin-icon-green.svg" alt="icon" />
+        </div>
+        <label>Destination Location</label>
+      </aside>
+    </div>
+  </div>
+  <app-loading-ripple *ngIf="isFetching"></app-loading-ripple>
+  <mat-drawer-container class="full-w" [hasBackdrop]="mobileDevice ? 'true' : 'false'">
+    <mat-drawer #drawer class="mat-elevation-z" mode="over" autoFocus="false" disableClose="false">
+      <app-side-nav [mobileDevice]="mobileDevice" [misc]="misc"></app-side-nav>
+    </mat-drawer>
+    <mat-drawer-content>
+      <section class="layout-ui-wrapper">
+        <div
+          class="map-section d-flex flex-column align-items-center justify-content-center"
+          [ngClass]="{ 'expand-stretch': snapValue, 'expand-full2': toggleMapFull }"
+        >
+          <div
+            [matTooltip]="'Close Details Panel'"
+            class="d-flex justify-content-center align-item-center snap-details-btn"
+            [ngClass]="{ hide: snapValue }"
+          >
+            <button mat-icon-button (click)="addSnap()"><mat-icon>keyboard_double_arrow_left</mat-icon></button>
+          </div>
+          <div class="map-container">
+            <div
+              [matTooltip]="'Open Details Panel'"
+              class="justify-content-center align-item-center snap-btn"
+              [ngClass]="{ show: snapValue }"
+            >
+              <button mat-icon-button (click)="addSnap()"><mat-icon>keyboard_double_arrow_right</mat-icon></button>
+            </div>
+            <div class="map-frame">
+              <div
+                id="map"
+                [ngClass]="{
+                  'translate-stretch': snapValue,
+                  'translate-stretch-2': toggleMapFull,
+                  moveMap: tableClicked
+                }"
+              ></div>
+            </div>
+            <div class="map-base-snap">
+              <div class="d-flex align-items-center justify-content-center snap-btn-up" *ngIf="toggleMapFull">
+                <button mat-icon-button (click)="toggleMapFullScreen()"><mat-icon>arrow_drop_up</mat-icon></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="details-section" [ngClass]="{ snap: snapValue }">
+          <app-details-panel
+            [data]="itemDetails"
+            [tripsEvents]="tripEventItems"
+            [bckData]="backtrackingData"
+            [callBdt]="getBTData"
+            [toggleSnap]="addSnap"
+            (tt)="snapValue = $event"
+            [snapValue]="snapValue"
+            [callTripsEvent]="getTripsEvents"
+            [timeTrav]="timeTravelled"
+            (tripType)="getTripType($event)"
+            (openpreview)="openPrintPrev = $event"
+          ></app-details-panel>
+        </div>
+        <div class="table-section" [ngClass]="{ 'expand-stretch': snapValue, 'expand-width': toggleMapFull }">
+          <div class="grid align-item-center justify-content-center">
+            <div class="d-flex align-items-center justify-content-center snap-btn-down" *ngIf="!toggleMapFull">
+              <button mat-icon-button (click)="toggleMapFullScreen()"><mat-icon>arrow_drop_down</mat-icon></button>
+            </div>
+          </div>
+          <app-events-table
+            [showSpinner]="isFetching"
+            [eventsReports]="dataSource"
+            [mobileDevice]="mobileDevice"
+            [tripDetails]="itemDetails"
+            [tripEvents]="tripEventItems"
+            [tripType]="tripType"
+            [timeTrav]="timeTravelled"
+            [callMarkerInfo]="triggerMarkerPoint"
+          ></app-events-table>
+        </div>
+      </section>
+    </mat-drawer-content>
+  </mat-drawer-container>
+</div>
+<ng-container *ngIf="openPrintPrev">
+  <div class="overlay-layout">
+    <div class="d-flex justify-content-end">
+      <button mat-button (click)="openPrintPrev = false">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+    <app-trip-preview [singleTrip]="printRouteDetails" (dismiss)="openPrintPrev = $event"></app-trip-preview>
+  </div>
+</ng-container>

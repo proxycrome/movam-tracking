@@ -1,0 +1,499 @@
+<div style="overflow: none" (window:resize)="responsiveDesign()" class="full-h">
+  <mat-toolbar class="bck-white full-w" fxLayoutAlign="center center">
+    <!-- WEB TOOLBAR  -->
+    <div *ngIf="!mobileDevice" class="w-nine" fxLayout fxLayoutAlign="space-between center">
+      <div fxLayout fxLayoutAlign="start center">
+        <img width="180px" src="assets/movam_logo.png" />
+      </div>
+      <div fxLayout fxLayoutAlign="center center" fxLayoutGap="10px">
+        <button mat-button [routerLink]="['/home']" disableRipple="true" matTooltip="Home">
+          <mat-icon>home</mat-icon>
+        </button>
+        <button *ngIf="!misc?.authUser?.image" mat-icon-button class="user-icon">
+          <mat-icon>person</mat-icon>
+        </button>
+        <img *ngIf="misc?.authUser?.image" [src]="misc?.authUser?.image" class="pro-image" />
+        <p class="m-0 gray">{{ misc?.authUser?.name }}</p>
+      </div>
+    </div>
+    <div class="full-w" fxLayout fxLayoutAlign="space-between center" *ngIf="mobileDevice">
+      <div fxLayout fxLayoutAlign="start center" fxLayoutGap="10px">
+        <button mat-icon-button class="example-icon" (click)="back()">
+          <mat-icon>west</mat-icon>
+        </button>
+        <span>Settings</span>
+      </div>
+    </div>
+  </mat-toolbar>
+  <div class="full-w responsive-h" fxLayout fxLayoutAlign="center">
+    <mat-tab-group (selectedTabChange)="selectedTabChange($event)" [selectedIndex]="selectedIndex" fxFlex="fill">
+      <mat-tab
+        *ngIf="misc?.authUser?.role !== 'shipper' && permissionListItem.includes('track_device_view')"
+        label="Devices"
+      >
+        <div style="padding: 10px" fxLayout="column" fxLayoutAlign="start center" fxLayoutGap="20px">
+          <div fxLayout fxLayoutAlign="center center" class="full-w">
+            <mat-form-field appearance="outline" fxFlex="100">
+              <mat-label>Search vehicles</mat-label>
+              <input
+                matInput
+                type="text"
+                autocomplete="off"
+                [(ngModel)]="searchText"
+                (keyup)="searchVehicles(searchText)"
+              />
+              <mat-icon matSuffix *ngIf="!searchText">search</mat-icon>
+              <mat-icon matSuffix *ngIf="searchText" (click)="searchText = ''; getVehicles()">close</mat-icon>
+            </mat-form-field>
+          </div>
+          <div *ngIf="!allVehicles" style="height: 250px" class="full-w" fxLayout fxLayoutAlign="center center">
+            <mat-spinner diameter="30" color="primary"></mat-spinner>
+          </div>
+
+          <div *ngIf="isLoading" style="height: 250px" class="full-w" fxLayout fxLayoutAlign="center center">
+            <mat-spinner diameter="30" color="primary"></mat-spinner>
+          </div>
+          <div
+            *ngIf="allVehicles?.length === 0"
+            style="height: 250px"
+            class="full-w"
+            fxLayout
+            fxLayoutAlign="center center"
+          >
+            <h3>No vehicles found!</h3>
+          </div>
+          <ng-container *ngIf="!isLoading">
+            <cdk-virtual-scroll-viewport autoSize style="height: 100vh; width: 100%" itemSize="50">
+              <div
+                *cdkVirtualFor="let vehicle of allVehicles; let i = index"
+                fxLayout.lt-md="column"
+                fxLayoutAlign.lt-md="start"
+                fxLayout
+                fxLayoutAlign="space-between center"
+                class="mat-elevation-z3 c-card my-3"
+              >
+                <span fxFlex="50" fxFlex.lt-md="auto" class="v-text">
+                  <p>
+                    Model: <span class="strong">{{ vehicle.name }}</span>
+                  </p>
+                  <p>
+                    Reg: <span class="strong">{{ vehicle.vehicleNo }}</span>
+                  </p>
+                  <!-- <p>Capacity: <span class="strong">{{misc.convertCapacity(vehicle.vehicle_tonnage_capacity, capacity)}}</span></p> -->
+                  <p *ngIf="vehicle?.device?.uniqueId">
+                    Unique ID: <span class="strong">{{ vehicle?.device?.uniqueId }}</span>
+                  </p>
+                  <p *ngIf="vehicle?.device?.phone">
+                    Phone: <span class="strong">{{ vehicle?.device?.phone }}</span>
+                  </p>
+                </span>
+                <span fxFlex="50" fxFlex.lt-md="auto" fxLayout fxLayoutAlign="space-between center">
+                  <b class="online">{{ vehicle.device?.deviceStatus || '' }}</b>
+                  <div fxLayout fxLayoutGap="10px" fxLayoutAlign="end center">
+                    <button
+                      *ngIf="isVehicleAttached(vehicle) && permissionListItem.includes('track_device_modify')"
+                      style="background-color: #757575"
+                      mat-flat-button
+                      color="accent"
+                      (click)="attDetDevice(vehicle, 'mod')"
+                    >
+                      Modify
+                    </button>
+                    <button
+                      *ngIf="permissionListItem.includes('track_device_detach') && vehicle.device && !vehicle.disabled"
+                      [class]="vehicle.disabled ? 'flat-btn' : vehicle.device ? '' : 'flat-btn'"
+                      mat-flat-button
+                      (click)="attDetDevice(vehicle)"
+                      [color]="vehicle.disabled ? 'primary' : vehicle.device ? 'warn' : 'primary'"
+                    >
+                      {{ 'Detach' }}
+                    </button>
+                    <button
+                      *ngIf="permissionListItem.includes('track_device_attach') && !vehicle.device"
+                      [class]="vehicle.disabled ? 'flat-btn' : vehicle.device ? '' : 'flat-btn'"
+                      mat-flat-button
+                      (click)="attDetDevice(vehicle)"
+                      [color]="vehicle.disabled ? 'primary' : vehicle.device ? 'warn' : 'primary'"
+                    >
+                      {{ 'Attach' }}
+                    </button>
+                    <button
+                      *ngIf="permissionListItem.includes('track_device_re-attach') && vehicle.disabled"
+                      [class]="vehicle.disabled ? 'flat-btn' : vehicle.device ? '' : 'flat-btn'"
+                      mat-flat-button
+                      (click)="attDetDevice(vehicle)"
+                      [color]="vehicle.disabled ? 'primary' : vehicle.device ? 'warn' : 'primary'"
+                    >
+                      {{ 'Re-Attach' }}
+                    </button>
+                  </div>
+                </span>
+              </div>
+            </cdk-virtual-scroll-viewport>
+          </ng-container>
+        </div>
+      </mat-tab>
+      <mat-tab *ngIf="misc?.authUser?.role !== 'shipper' && (canSetTrip || canSetConnectionLost)" label="Notification">
+        <!-- <br />
+        <div fxLayout fxLayoutAlign="center center" class="full-w">
+          <div fxFlex="98" fxLayout.lt-md="column" fxLayout fxLayoutGap="10px">
+            <div #wrapIcon *ngFor="let event of eventSettings; let i = index" class="mat-elevation-z3 full-w">
+              <div
+                expand
+                [opened]="mobileDevice ? false : true"
+                [disableClose]="mobileDevice ? false : true"
+                style="height: 45px; padding: 0 10px; border-bottom: 1px solid #eee"
+                fxLayout
+                fxLayoutAlign="space-between center"
+              >
+                <h3 class="mat-h3 m-0">{{ event.event.toUpperCase() }}</h3>
+                <mat-icon id="rotate">arrow_drop_down</mat-icon>
+              </div>
+              <mat-card-content>
+                <mat-selection-list (selectionChange)="eventSelectionChange($event, i, event.event)">
+                  <mat-list-option
+                    *ngFor="let value of event.values; let j = index"
+                    [selected]="value.value"
+                    [value]="j"
+                  >
+                    <p class="m-0 f-14">{{ value.type.toUpperCase() }}</p>
+                  </mat-list-option>
+                </mat-selection-list>
+              </mat-card-content>
+            </div>
+          </div>
+        </div>
+        <br />
+        <br />
+        <div class="full-w" fxLayout fxLayoutAlign="center center">
+          <button
+            fxFlex="150px"
+            mat-flat-button
+            (click)="saveEventSettings()"
+            color="primary"
+            *ngIf="permissionListItem.includes('track_events_update')"
+          >
+            SAVE
+          </button>
+        </div>
+        <br />
+        <br /> -->
+        <br />
+        <div *ngIf="isLoading" style="height: 250px" class="full-w" fxLayout fxLayoutAlign="center center">
+          <mat-spinner diameter="30" color="primary"></mat-spinner>
+        </div>
+        <div *ngIf="!isLoading">
+          <table>
+            <thead>
+              <tr>
+                <th>Notifications</th>
+                <th>Settings</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <div class="tab">
+                    <ng-container *ngFor="let notify of notificationTrackList; let i = index">
+                      <button
+                        class="tablinks"
+                        [ngClass]="{ active: i === 0 }"
+                        (click)="openNotification($event, notify)"
+                      >
+                        {{ notify.name }}
+                      </button>
+                    </ng-container>
+                  </div>
+                </td>
+                <td>
+                  <div id="connectionLost" class="tabcontent" *ngIf="canSetConnectionLost">
+                    <form>
+                      <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label>
+                          <h4 class="text-bold">Set Event</h4>
+                          <span>Set your notification event ON/OFF</span>
+                        </label>
+                        <mat-slide-toggle color="primary" name="connLost" [(ngModel)]="isConnLostChecked">
+                        </mat-slide-toggle>
+                      </div>
+                      <div class="my-5">
+                        <label class="mb-2">Recipient Email(s) <span class="red-star">*</span></label>
+                        <div class="mat-chip-wrapper">
+                          <mat-chip-list #chipList>
+                            <mat-chip
+                              *ngFor="let chip of connEmails"
+                              [selectable]="selectable"
+                              (removed)="remove(chip)"
+                            >
+                              {{ chip }}
+                              <mat-icon matChipRemove>cancel</mat-icon>
+                            </mat-chip>
+                            <input
+                              placeholder="Enter recipient email(s)..."
+                              [matChipInputFor]="chipList"
+                              [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
+                              (matChipInputTokenEnd)="add($event)"
+                            />
+                          </mat-chip-list>
+                        </div>
+                        <div style="color: #243040" class="d-flex align-items-center my-2">
+                          <mat-icon>info</mat-icon>
+                          <div class="ms-2">Kindly press the 'Enter' key after inputting your email address.</div>
+                        </div>
+                      </div>
+                      <br />
+                      <br />
+                      <div class="flex-margin" fxLayout fxLayoutAlign="center center">
+                        <button mat-flat-button color="primary" fxFlex="150px" (click)="saveConnNotifications()">
+                          SAVE
+                        </button>
+                      </div>
+                      <br />
+                      <br />
+                    </form>
+                  </div>
+                  <div id="trips" class="tabcontent" *ngIf="canSetTrip">
+                    <form [formGroup]="statusForm">
+                      <div class="d-flex justify-content-between align-items-center mb-5">
+                        <label>
+                          <h4 class="text-bold">Set Event</h4>
+                          <span>Set your notification event ON/OFF</span>
+                        </label>
+                        <mat-slide-toggle color="primary" formControlName="isTripsChecked"> </mat-slide-toggle>
+                      </div>
+                      <div class="delivery mb-4">
+                        <label>
+                          <h4 class="text-bold">Select Notification Type</h4>
+                        </label>
+                        <div>
+                          <mat-checkbox class="check" color="primary" formControlName="tripSmsStatus"
+                            ><label>SMS</label></mat-checkbox
+                          >
+                        </div>
+                        <div>
+                          <mat-checkbox class="check" color="primary" formControlName="tripEmailStatus"
+                            ><label>Email</label></mat-checkbox
+                          >
+                        </div>
+                      </div>
+                      <div class="mb-5">
+                        <label class="mb-2">Recipient Phone Number(s) (SMS) <span class="red-star">*</span></label>
+                        <div class="mat-chip-wrapper">
+                          <mat-chip-list #chipSmsList>
+                            <mat-chip
+                              *ngFor="let chip of tripPhones"
+                              [selectable]="selectable"
+                              (removed)="remove(chip, 'tripPhones')"
+                            >
+                              {{ chip }}
+                              <mat-icon matChipRemove>cancel</mat-icon>
+                            </mat-chip>
+                            <input
+                              placeholder="Enter recipient phone number(s)..."
+                              [matChipInputFor]="chipSmsList"
+                              [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
+                              (matChipInputTokenEnd)="add($event, 'tripPhones')"
+                            />
+                          </mat-chip-list>
+                        </div>
+                        <div style="color: #243040" class="d-flex align-items-center my-2">
+                          <mat-icon>info</mat-icon>
+                          <div class="ms-2">
+                            Kindly make sure your phone numbers start with your country code e.g: +234 and press the
+                            'Enter' key after inputing your phone number.
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="mb-5">
+                        <label class="mb-2">Recipient Email(s) <span class="red-star">*</span></label>
+                        <div class="mat-chip-wrapper">
+                          <mat-chip-list #chipEmailList>
+                            <mat-chip
+                              *ngFor="let chip of tripEmails"
+                              [selectable]="selectable"
+                              (removed)="remove(chip, 'tripEmails')"
+                            >
+                              {{ chip }}
+                              <mat-icon matChipRemove>cancel</mat-icon>
+                            </mat-chip>
+                            <input
+                              placeholder="Enter recipient email(s)..."
+                              [matChipInputFor]="chipEmailList"
+                              [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
+                              (matChipInputTokenEnd)="add($event, 'tripEmails')"
+                            />
+                          </mat-chip-list>
+                        </div>
+                        <div style="color: #243040" class="d-flex align-items-center my-2">
+                          <mat-icon>info</mat-icon>
+                          <div class="ms-2">Kindly press the 'Enter' key after inputing your email address.</div>
+                        </div>
+                      </div>
+                      <div class="delivery">
+                        <div>
+                          <mat-checkbox class="check" color="primary" formControlName="allTripStatus"
+                            ><label>Notify me only about trips I create</label></mat-checkbox
+                          >
+                        </div>
+                      </div>
+                      <br />
+                      <br />
+                      <div class="flex-margin" fxLayout fxLayoutAlign="center center">
+                        <button mat-flat-button color="primary" fxFlex="150px" (click)="saveTripNotifications()">
+                          SAVE
+                        </button>
+                      </div>
+                      <br />
+                      <br />
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <br />
+          <br />
+
+          <br />
+          <br />
+        </div>
+      </mat-tab>
+      <mat-tab label="General" *ngIf="permissionListItem.includes('track_general_view')">
+        <div fxLayout fxLayout.lt-md="column" fxLayoutGap="20px" style="padding: 20px 10px">
+          <mat-card class="mat-elevation-z3" fxFlex="100">
+            <div class="inner-mat-card-margin-mobile">
+              <mat-card-title class="mat-title">Map Settings</mat-card-title>
+              <mat-card-content>
+                <div fxLayout fxflex="80" fxLayoutAlign="center center">
+                  <mat-form-field class="input-full-width" appearance="standard">
+                    <mat-label>Default location</mat-label>
+                    <input
+                      matInput
+                      [(ngModel)]="defaultPlace"
+                      id="search_input"
+                      (click)="searchPlace()"
+                      autocomplete="off"
+                    />
+                  </mat-form-field>
+                </div>
+                <div fxLayout fxflex="90" fxLayoutAlign="center center">
+                  <mat-form-field class="input-full-width" appearance="standard">
+                    <mat-label>Zoom level</mat-label>
+                    <mat-select [(ngModel)]="zoomLevel">
+                      <mat-option *ngFor="let zoom of zoomOptions; let i = index" [value]="i + 1">
+                        {{ i + 1 }}</mat-option
+                      >
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+              </mat-card-content>
+            </div>
+          </mat-card>
+          <mat-card class="mat-elevation-z3" fxFlex="100">
+            <div class="inner-mat-card-margin-mobile">
+              <mat-card-title class="mat-title">Unit Settings</mat-card-title>
+              <mat-card-content>
+                <div fxLayout fxflex="90" fxLayoutAlign="center center">
+                  <mat-form-field class="input-full-width" appearance="standard">
+                    <mat-label>Capacity</mat-label>
+                    <mat-select required [(ngModel)]="capacity">
+                      <mat-option value="tonnes">Tonnes</mat-option>
+                      <mat-option value="kg">Kilograms</mat-option>
+                    </mat-select> </mat-form-field
+                  ><br />
+                </div>
+                <div fxLayout fxflex="90" fxLayoutAlign="center center">
+                  <mat-form-field class="input-full-width" appearance="standard">
+                    <mat-label>Distance Unit</mat-label>
+                    <mat-select required [(ngModel)]="distance">
+                      <mat-option value="km">Km</mat-option>
+                      <mat-option value="miles">Miles</mat-option>
+                    </mat-select> </mat-form-field
+                  ><br />
+                </div>
+
+                <div fxLayout fxflex="90" fxLayoutAlign="center center">
+                  <mat-form-field class="input-full-width" appearance="standard">
+                    <mat-label>Temperature Unit</mat-label>
+                    <mat-select required [(ngModel)]="temperature">
+                      <mat-option value="f">Fahrenheit</mat-option>
+                      <mat-option value="c">Celsius</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+              </mat-card-content>
+            </div>
+          </mat-card>
+          <mat-card class="mat-elevation-z3" fxFlex="100">
+            <div class="inner-mat-card-margin-mobile">
+              <mat-card-title class="mat-title">Other Settings</mat-card-title>
+              <mat-card-content>
+                <div fxLayout fxflex="90" fxLayoutAlign="center center">
+                  <mat-form-field class="input-full-width" appearance="standard">
+                    <mat-label>Time Zone</mat-label>
+                    <mat-select
+                      required
+                      [(ngModel)]="timeZone"
+                      [compareWith]="compareObjects"
+                      (selectionChange)="timezoneChange($event)"
+                    >
+                      <!-- NEED TO GET UPDATE FROM CLIENT END -->
+                      <mat-option *ngFor="let timezone of misc.allTimezones" [value]="timezone">{{
+                        timezone.text
+                      }}</mat-option>
+                    </mat-select> </mat-form-field
+                  ><br />
+                </div>
+
+                <div fxLayout fxflex="90" fxLayoutAlign="center center">
+                  <mat-form-field class="input-full-width" appearance="standard">
+                    <mat-label>Default Screen</mat-label>
+                    <mat-select [disabled]="misc.authUser?.role === 'shipper'" required [(ngModel)]="defaultScreen">
+                      <mat-option value="lt">Live Tracking</mat-option>
+                      <!-- <mat-option value="bt">BackTracking</mat-option> -->
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+              </mat-card-content>
+            </div>
+          </mat-card>
+        </div>
+        <br />
+        <div class="full-w" fxLayout fxLayoutAlign="center center">
+          <mat-card class="mat-elevation-z3" fxFlex="98">
+            <mat-card-title class="mat-title">Vehicle Details Settings</mat-card-title>
+            <mat-divider></mat-divider>
+            <mat-card-content>
+              <mat-selection-list (selectionChange)="detailsSettingsChange($event)">
+                <mat-list-option
+                  class="detail-opt"
+                  *ngFor="let value of liveTrackDetails; let i = index"
+                  [selected]="value.value"
+                  [value]="{ value: value, index: i }"
+                >
+                  <p class="m-0 f-14">{{ value.type }}</p>
+                </mat-list-option>
+              </mat-selection-list>
+            </mat-card-content>
+          </mat-card>
+        </div>
+        <br />
+        <br />
+        <div class="flex-margin" fxLayout fxLayoutAlign="center center">
+          <button
+            mat-flat-button
+            color="primary"
+            fxFlex="150px"
+            (click)="saveGeneralSettings()"
+            *ngIf="permissionListItem.includes('track_general_update')"
+          >
+            SAVE
+          </button>
+        </div>
+        <br /><br />
+      </mat-tab>
+    </mat-tab-group>
+  </div>
+</div>
+<!-- vehicle.disabled ? 'Re-Attach' : vehicle.device ? 'Detach' : 'Attach' -->

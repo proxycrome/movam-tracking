@@ -1,0 +1,189 @@
+<div id="main" style="overflow: none" (window:resize)="responsiveDesign()" class="full-h">
+  <app-header
+    [drawer]="drawer"
+    [mobileDevice]="mobileDevice"
+    [notifyCount]="notifyCount"
+    [menuType]="menuType"
+  ></app-header>
+  <app-loading-ripple *ngIf="isFetching"></app-loading-ripple>
+  <mat-drawer-container class="full-w" [hasBackdrop]="mobileDevice ? 'true' : 'false'">
+    <mat-drawer #drawer class="mat-elevation-z" mode="over" autoFocus="false" disableClose="false">
+      <app-side-nav [mobileDevice]="mobileDevice" [misc]="misc"></app-side-nav>
+    </mat-drawer>
+    <div class="container">
+      <div class="container-header">
+        <h3>Trips Management</h3>
+        <ng-container *ngIf="canCreateTrips">
+          <button mat-flat-button class="mat-flat-button b-flat-sm" [routerLink]="['/trips/create']">
+            <mat-icon>add</mat-icon> Create Trip
+          </button>
+        </ng-container>
+      </div>
+      <div class="bg-white">
+        <ng-container *ngIf="!isFetching">
+          <app-custom-table
+            [tableName]="'trips'"
+            [placeholder]="'Search'"
+            [_data]="filteredTripList"
+            [displayedColumns]="displayedColumns"
+            [columnMap]="columnMap"
+            [actions]="actionConfigs"
+            [filterTemp]="customFilter"
+            (searchEvent)="onApplySearch($event)"
+            (refreshEvent)="getTrips()"
+            (closeMenu)="closeFilter = $event"
+            [applyLoading]="isLoading"
+            [columnOption]="colOption"
+            [exportTitle]="'TRIP REPORT'"
+            [exportFileName]="'Movam_Trip_List_'"
+            [constructedObectForExport]="constructExportObj"
+          ></app-custom-table>
+        </ng-container>
+        <ng-container *ngIf="filteredTripList?.length === 0">
+          <app-empty-state></app-empty-state>
+        </ng-container>
+      </div>
+    </div>
+  </mat-drawer-container>
+</div>
+<ng-template #customFilter>
+  <app-filter-panel (filters)="onApplyFilter($event)" (reset)="onReset()"></app-filter-panel>
+</ng-template>
+
+<div class="modal fade" id="start-trip" role="dialog" #startTrip>
+  <div class="modal-dialog modal-wrapper">
+    <div class="modal-content-wrap">
+      <div class="modal-body">
+        <div class="container">
+          <div class="pb-3">
+            <div class="center">
+              <div class="d-flex justify-content-center my-4">
+                <img src="assets/alert-icon.svg" alt="alert" />
+              </div>
+              <div class="block">
+                <p class="f30 bold-text mb-0">
+                  Start Trip Manually
+                  <span class="block sm-txt normal-text">Would You like to start this trip Manually?</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex justify-content-center align-items-center gap-2 pt-3 pb-5">
+          <button mat-stroked-button class="btn--danger" data-bs-dismiss="modal" (click)="hideModal('start-trip')">
+            Cancel
+          </button>
+          <button type="button" mat-flat-button class="me-3" [disabled]="isBusy" (click)="onStartTrip(_id)">
+            Start Trip <mat-spinner *ngIf="isBusy"></mat-spinner>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="cancel-trip" role="dialog" #cancelTrip>
+  <div class="modal-dialog modal-wrapper">
+    <div class="modal-content-wrap">
+      <div class="modal-body">
+        <div class="container">
+          <div class="pb-3">
+            <div class="center">
+              <div class="d-flex justify-content-center my-4">
+                <img src="assets/alert-icon.svg" alt="alert" />
+              </div>
+              <div class="block">
+                <p class="f30 bold-text mb-0">
+                  Cancel Trip
+                  <span class="block sm-txt normal-text">Are you sure you want to cancel this trip?</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex justify-content-center align-items-center gap-2 pt-3 pb-5">
+          <button mat-stroked-button class="btn--danger" data-bs-dismiss="modal" (click)="hideModal('cancel-trip')">
+            Go Back
+          </button>
+          <button type="button" mat-flat-button class="me-3" [disabled]="isBusy" (click)="onCancelTrip(_id)">
+            Cancel Trip <mat-spinner *ngIf="isBusy"></mat-spinner>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="cancel-trip" role="dialog" #initiateAlert>
+  <div class="modal-dialog modal-wrapper">
+    <div class="modal-content-wrap">
+      <div class="modal-body">
+        <div class="container">
+          <div class="pb-3">
+            <div class="center">
+              <div class="d-flex justify-content-center my-4">
+                <img src="assets/alert-icon.svg" alt="alert" />
+              </div>
+              <div class="block">
+                <p class="f30 bold-text mb-0">
+                  Initiate Trip
+                  <span class="block sm-txt normal-text">Are you sure you want to initiate this trip?</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex justify-content-center align-items-center gap-2 pt-3 pb-5">
+          <button mat-stroked-button class="btn--danger" data-bs-dismiss="modal" (click)="hideModal('initiate-alert')">
+            Go Back
+          </button>
+          <button type="button" mat-flat-button class="me-3" [disabled]="isBusy" (click)="onInitiateTrip(_id)">
+            Initiate Trip <mat-spinner *ngIf="isBusy"></mat-spinner>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="initiate-trip" role="dialog" #initiateTrip>
+  <div class="modal-dialog modal-wrapper">
+    <div class="modal-content-wrap">
+      <div class="modal-body">
+        <div class="container">
+          <div class="pb-3">
+            <div class="center">
+              <div class="d-flex justify-content-center my-4">
+                <img src="assets/alert-icon.svg" alt="alert" />
+              </div>
+              <div class="block">
+                <p class="f30 bold-text mb-0">This vehicle is currently offline</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex justify-content-center align-items-center gap-2 pt-3 pb-5">
+          <button mat-stroked-button class="btn--danger" data-bs-dismiss="modal" (click)="hideModal('initiate-trip')">
+            Cancel
+          </button>
+          <button type="button" mat-flat-button class="me-3" (click)="editTrip(_id)">Edit</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade show d-block" id="trip-preview" role="dialog" tabindex="-1" *ngIf="previewTrip">
+  <div class="modal-dialog modal-wrapper">
+    <div class="modal-content-wrap">
+      <div class="modal-body">
+        <div class="d-flex justify-content-end">
+          <button mat-button (click)="hideModal('trip-preview')">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+        <app-trip-preview [singleTrip]="singleTrip" (dismiss)="previewTrip = $event"></app-trip-preview>
+      </div>
+    </div>
+  </div>
+</div>

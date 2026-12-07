@@ -1,0 +1,37 @@
+<div class="input select">
+  <label class="mb-2">{{ label }}</label>
+  <mat-select
+    #matSelect
+    class="select"
+    [formControl]="formcontrol"
+    [placeholder]="placeholder"
+    [name]="name"
+    (selectionChange)="onSelectionChange($event)"
+    [ngClass]="{
+      'is-invalid': formcontrol.hasError('required') && formcontrol.touched
+    }"
+  >
+    <div class="search-option">
+      <mat-icon class="search-icon" matPrefix>search</mat-icon>
+      <input
+        #text
+        class="search-input"
+        type="text"
+        style="width: 100%; border: none"
+        [style.outline]="'none'"
+        (keydown)="$event.stopPropagation()"
+      />
+      <mat-icon matSuffix class="clear-icon cursor" (click)="text.value = ''; matSelect.close()">clear </mat-icon>
+    </div>
+    <mat-option disabled="" selected="" value="">{{ placeholder }}</mat-option>
+    <mat-option
+      #options
+      *ngFor="let item of locationData; let i = index"
+      [value]="isCreateRoute ? item['_id'] : selectVehicle ? item.id : selectDriver ? item.driverId : item.value"
+      [class.hide]="text.value !== '' && item?.name.toLowerCase().indexOf(text.value.toLowerCase()) == -1"
+    >
+      {{ item.name }}</mat-option
+    >
+    <mat-option *ngIf="isCreateRoute" (click)="onCreateNewLocation()"> Create new Location </mat-option>
+  </mat-select>
+</div>

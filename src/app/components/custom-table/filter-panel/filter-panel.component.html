@@ -1,0 +1,92 @@
+<div class="filter-wrapper" (click)="$event.stopPropagation()">
+  <div class="p-3 w-100">
+    <label><strong>Filter</strong></label>
+  </div>
+  <mat-divider></mat-divider>
+  <form [formGroup]="filterForm" (ngSubmit)="onSubmit()">
+    <div class="filter-panel">
+      <div class="padded">
+        <h4><strong>Date range</strong></h4>
+        <div class="grid grid--1fr--1fr grid-gap-15">
+          <div class="input">
+            <label class="mb-2">From:</label>
+            <input type="date" formControlName="fromDate" />
+          </div>
+          <div class="input">
+            <label class="mb-2">To:</label>
+            <input type="date" formControlName="toDate" />
+          </div>
+        </div>
+      </div>
+      <mat-divider></mat-divider>
+      <div class="padded">
+        <h4><strong>Status</strong></h4>
+        <div class="d-flex flex-column" formArrayName="status">
+          <div *ngFor="let status of statusList; let i = index" class="input d-flex align-items-center">
+            <mat-checkbox [formControlName]="i">{{removeUnderscore(status)}}</mat-checkbox>
+          </div>
+        </div>
+      </div>
+      <mat-divider></mat-divider>
+      <div class="padded">
+        <div class="input select">
+          <h4><strong>Events</strong></h4>
+          <mat-select
+            #matSelect
+            class="select"
+            #select="matSelect"
+            formControlName="lastEvent"
+            placeholder="Events"
+            (selectionChange)="handleEventsSelection($event)"
+            multiple
+          >
+            <mat-select-trigger class="d-flex align-items-center alt">
+              <div class="list-panel">
+                <ng-container *ngIf="eventItems">
+                  <span class="chips" *ngFor="let item of stripedObjValue; let i = index" [removable]="true">
+                    {{ item }}
+                  </span>
+                </ng-container>
+                <span class="more mt-2" *ngIf="eventItems.length > 2">
+                  & {{ eventItems.length - 2 }}
+                  {{ eventItems.length - 2 <= 1 ? 'other' : 'others' }}
+                </span>
+              </div>
+            </mat-select-trigger>
+            <div class="search-option">
+              <mat-icon class="search-icon" matPrefix>search</mat-icon>
+              <input
+                #text
+                class="search-input"
+                type="text"
+                style="width: 100%; border: none"
+                [style.outline]="'none'"
+                (keydown)="$event.stopPropagation()"
+              />
+              <mat-icon matSuffix class="clear-icon cursor" (click)="text.value = ''; matSelect.close()"
+                >clear
+              </mat-icon>
+            </div>
+            <mat-option #allSelected (click)="toggleAllSelection()" [value]="0">All Events</mat-option>
+            <mat-option
+              #options
+              *ngFor="let item of filterevents"
+              (click)="toggleOne(allSelected, select)"
+              [value]="item.toLowerCase()"
+              [class.hide]="text.value !== '' && item.toLowerCase().indexOf(text.value.toLowerCase()) == -1"
+            >
+              {{ item ? item : 'Event - undefined' }}</mat-option
+            >
+          </mat-select>
+        </div>
+      </div>
+      <mat-divider></mat-divider>
+      <div class="padded">
+        <div class="d-flex justify-content-between align-items-center mt-3">
+          <button type="button" mat-stroked-button class="sm-btn" (click)="onReset()" >Reset</button>
+          <button type="submit" mat-flat-button class="sm-btn">Apply</button>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>

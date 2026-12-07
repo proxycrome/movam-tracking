@@ -1,0 +1,34 @@
+<div class="c-list">
+  <div fxLayout class="c-header">
+    <div fxLayout fxLayoutAlign="center center" fxFlex="25">DATE</div>
+    <div fxLayout fxLayoutAlign="center center" fxFlex="25">TIME</div>
+    <div fxLayout fxLayoutAlign="center center" fxFlex="30">ADDRESS</div>
+    <div fxLayout fxLayoutAlign="center center" fxFlex="20">SPEED</div>
+  </div>
+  <cdk-virtual-scroll-viewport itemSize="50" class="v-scroll" (scrolledIndexChange)="scrolledIndexChange($event)">
+    <div *ngIf="!data" style="height: 200px" fxLayout fxLayoutAlign="center center">
+      <mat-spinner diameter="35"></mat-spinner>
+    </div>
+    <div *ngIf="data?.length == 0" style="height: 200px" fxLayout fxLayoutAlign="center center">
+      <h3>NO RECORDS</h3>
+    </div>
+    <div class="c-row" fxLayout *cdkVirtualFor="let item of items; let i = index">
+      <div fxLayout fxLayoutAlign="center center" fxFlex="25">
+        {{ item.updatedAt | timezone: 'DD MMM yyyy' }}
+      </div>
+      <div fxLayout fxLayoutAlign="center center" fxFlex="25">
+        {{ item.updatedAt | timezone: 'HH:mm' }}
+      </div>
+      <div fxLayout fxLayoutAlign="center center" fxFlex="30">
+        <span [matTooltip]="item.address" *ngIf="item.address" class="ellip">{{ item.address }}</span>
+        <span *ngIf="!item.address" class="ellip">{{ '-' }}</span>
+      </div>
+      <div fxLayout fxLayoutAlign="center center" fxFlex="20">
+        {{ misc.speedConverter(item.speed) }} {{ misc.defaultSettings.distance === 'miles' ? 'mph' : 'kmph' }}
+      </div>
+    </div>
+  </cdk-virtual-scroll-viewport>
+  <div class="c-row mat-elevation-z3" style="padding: 0 10px" fxLayout fxLayoutAlign="end center">
+    <!-- <p class="m-0 mat-body">Total: {{items?.length}}</p> -->
+  </div>
+</div>

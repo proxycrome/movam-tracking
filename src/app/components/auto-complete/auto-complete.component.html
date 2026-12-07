@@ -1,0 +1,8 @@
+<div class="input d-flex align-items-end">
+  <input type="text" [placeholder]="placeholder" [formControl]="controlElement" [matAutocomplete]="auto" />
+  <mat-autocomplete #auto="matAutocomplete">
+    <mat-option *ngFor="let item of filteredOptions | async" [value]="item['_id']">
+      {{ item[displayKey] }}
+    </mat-option>
+  </mat-autocomplete>
+</div>

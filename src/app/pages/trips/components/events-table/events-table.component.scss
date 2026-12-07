@@ -1,0 +1,11 @@
+.report-main {
+  @media screen and (min-width: 320px) and (max-width: 767px) {
+    .menu-tab {
+      overflow: scroll;
+      .menu-tab-container {
+        width: 500px;
+        padding: 1em 1em;
+      }
+    }
+  }
+}

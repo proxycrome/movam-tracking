@@ -1,0 +1,5 @@
+<div *ngIf="!auth" class="full-hw" fxLayout fxLayoutAlign="center center">
+  <h1 *ngIf="auth === false" class="mat-h1">{{ invalidShipment ? 'The Shipment with this ID cannot be found' : 'The User with this ID cannot be Found ' }}</h1>
+  <h1 *ngIf="auth === undefined && messageDialogClosed" class="mat-h1">INVALID TOKEN</h1>
+  <mat-spinner *ngIf="auth === undefined && !messageDialogClosed" color="primary" diameter="30"></mat-spinner>
+</div>

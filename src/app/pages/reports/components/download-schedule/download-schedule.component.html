@@ -1,0 +1,263 @@
+<div id="schedule-layout" style="overflow: none" (window:resize)="responsiveDesign()" class="full-h">
+  <app-header [drawer]="drawer" [mobileDevice]="mobileDevice" [notifyCount]="notifyCount"></app-header>
+  <mat-drawer-container class="full-w sidenav" [hasBackdrop]="mobileDevice ? 'true' : 'false'">
+    <mat-drawer #drawer class="mat-elevation-z" mode="over" autoFocus="false" disableClose="false">
+      <app-side-nav [mobileDevice]="mobileDevice" [misc]="misc"></app-side-nav>
+    </mat-drawer>
+    <div class="container">
+      <div class="bg-white w-900 mt-4">
+        <div class="head d-flex align-items-center justify-content-between">
+          <span class="d-flex align-items-center" (click)="gotoRoute()"
+            ><mat-icon>arrow_back</mat-icon>
+            {{
+              reportType == 'c-report'
+                ? 'Download Customized Report'
+                : reportType === 'v-report'
+                ? 'Download Visibility Loss Report'
+                : 'Download Management Report'
+            }}</span
+          >
+        </div>
+        <div class="section">
+          <mat-card>
+            <mat-card-content>
+              <form [formGroup]="downloadForm" (ngSubmit)="onReportRequest()">
+                <div class="scroll-panel pt-4 px-4">
+                  <div class="form-wrap">
+                    <div class="grid">
+                      <div class="w-full input">
+                        <label>Report Name</label>
+                        <input type="text" placeholder="Enter report name" formControlName="reportName" />
+                      </div>
+                    </div>
+                    <div class="grid">
+                      <div class="input select">
+                        <label class="mb-2">Report Type</label>
+                        <mat-select
+                          class="select"
+                          formControlName="reportType"
+                          placeholder="Select report type"
+                          [ngClass]="{
+                            'is-invalid':
+                              downloadForm.controls['reportType'].hasError('required') &&
+                              downloadForm.controls['reportType'].touched
+                          }"
+                        >
+                          <mat-option disabled="" selected="" value="">Select report type</mat-option>
+                          <mat-option
+                            *ngFor="
+                              let type of reportType == 'c-report'
+                                ? customRepTypeList
+                                : reportType == 'v-report'
+                                ? visibilityRepTypeList
+                                : managementRepTypeList;
+                              let i = index
+                            "
+                            [value]="type"
+                          >
+                            <span class="capitalize"> {{ type }}</span>
+                          </mat-option>
+                        </mat-select>
+                      </div>
+                    </div>
+                    <div>
+                      <mat-radio-group
+                        class="d-flex pb-3"
+                        (change)="onTypeSelect($event)"
+                        [ngModelOptions]="{ standalone: true }"
+                      >
+                        <mat-radio-button class="me-5" value="vehicle" checked>Vehicle</mat-radio-button>
+                        <mat-radio-button class="me-3" value="zone">Zones</mat-radio-button>
+                      </mat-radio-group>
+                    </div>
+                    <div class="grid">
+                      <ng-container *ngIf="!isZoneSelected">
+                        <div class="input select">
+                          <mat-select
+                            #matSelect
+                            class="select"
+                            #select="matSelect"
+                            placeholder="Vehicle"
+                            (selectionChange)="handleVehicleSelect($event)"
+                            formControlName="vehicleIds"
+                            multiple
+                            [ngClass]="{
+                              'is-invalid':
+                                downloadForm.controls['vehicleIds'].hasError('required') &&
+                                downloadForm.controls['vehicleIds'].touched
+                            }"
+                          >
+                            <mat-select-trigger class="d-flex align-items-center alt">
+                              <div class="list-panel">
+                                <ng-container *ngIf="vehicleItems">
+                                  <span
+                                    class="chips"
+                                    *ngFor="let item of stripedObjValue; let i = index"
+                                    [removable]="true"
+                                  >
+                                    {{ item }}
+                                  </span>
+                                </ng-container>
+                                <span class="more mt-2" *ngIf="vehicleItems.length > 2">
+                                  & {{ vehicleItems.length - 2 }}
+                                  {{ vehicleItems.length - 2 <= 1 ? 'other' : 'others' }}
+                                </span>
+                              </div>
+                            </mat-select-trigger>
+                            <div class="search-option">
+                              <mat-icon class="search-icon" matPrefix>search</mat-icon>
+                              <input
+                                #text
+                                class="search-input"
+                                type="text"
+                                style="width: 100%; border: none"
+                                [style.outline]="'none'"
+                                (keydown)="$event.stopPropagation()"
+                              />
+                              <mat-icon matSuffix class="clear-icon cursor" (click)="text.value = ''; matSelect.close()"
+                                >clear
+                              </mat-icon>
+                            </div>
+                            <mat-option #allSelected (click)="toggleAllSelection()" [value]="0">All</mat-option>
+                            <mat-option
+                              #options
+                              *ngFor="let item of allVeh"
+                              (click)="toggleOne(allSelected, select)"
+                              [value]="item"
+                              [class.hide]="
+                                text.value !== '' && item?.name.toLowerCase().indexOf(text.value.toLowerCase()) == -1
+                              "
+                            >
+                              {{ item?.name ? item.name : 'Vehicle - undefined' }}</mat-option
+                            >
+                          </mat-select>
+                        </div>
+                      </ng-container>
+                      <ng-container *ngIf="isZoneSelected">
+                        <div class="custom-tree-wrap">
+                          <div class="toggle-all">
+                            <button type="button" mat-stroked-button class="sm-btn" (click)="toggleAllZoneSelection()">
+                              {{ isAllSelected ? ' De-Select All' : 'Select All' }}
+                            </button>
+                          </div>
+                          <mat-tree [dataSource]="matTreeDataSources" [treeControl]="treeControl">
+                            <mat-tree-node *matTreeNodeDef="let item; when: hasChild" matTreeNodePadding>
+                              <button
+                                type="button"
+                                mat-icon-button
+                                matTreeNodeToggle
+                                [attr.aria-label]="'Toggle ' + item.expandable"
+                              >
+                                <mat-icon class="mat-icon-rtl-mirror">
+                                  {{ treeControl.isExpanded(item) ? 'expand_more' : 'chevron_right' }}
+                                </mat-icon>
+                              </button>
+                              <mat-checkbox
+                                [checked]="descendantsAllSelected(item)"
+                                [indeterminate]="descendantsPartiallySelected(item)"
+                                (change)="baseItemSelectionToggle(item)"
+                                >{{ item.labelType }}</mat-checkbox
+                              >
+                            </mat-tree-node>
+                            <mat-tree-node *matTreeNodeDef="let node" matTreeNodeToggle matTreeNodePadding>
+                              <button type="button" mat-icon-button disabled></button>
+                              <mat-checkbox
+                                class="checklist-leaf-node"
+                                [checked]="checklistSelection.isSelected(node)"
+                                (change)="childItemSelectionToggle(node)"
+                                >{{ node.labelSubType }}</mat-checkbox
+                              >
+                            </mat-tree-node>
+                          </mat-tree>
+                        </div>
+                      </ng-container>
+                    </div>
+                    <div class="grid">
+                      <div class="input select">
+                        <label class="mb-2">Select Custom Date</label>
+                        <mat-select
+                          class="select"
+                          (selectionChange)="changeCustomDate($event)"
+                          placeholder="Select Custom Date"
+                          formControlName="frequency"
+                        >
+                          <mat-option disabled="" selected="" value="">Select one</mat-option>
+                          <mat-option *ngFor="let type of customDateType; let i = index" [value]="type.toLowerCase()">
+                            {{ type }}
+                          </mat-option>
+                        </mat-select>
+                      </div>
+                    </div>
+                    <div class="grid grid--1fr--1fr grid-gap-15">
+                      <div class="input">
+                        <label class="mb-2">Start date</label>
+                        <input type="date" [ngModelOptions]="{ standalone: true }" [(ngModel)]="fromDateFilter" />
+                      </div>
+                      <div class="input">
+                        <label class="mb-2">Start time</label>
+                        <input type="time" [(ngModel)]="fromTime" [ngModelOptions]="{ standalone: true }" />
+                      </div>
+                    </div>
+                    <div class="grid grid--1fr--1fr grid-gap-15">
+                      <div class="input">
+                        <label class="mb-2">End Date</label>
+                        <input type="date" [(ngModel)]="toDateFilter" [ngModelOptions]="{ standalone: true }" />
+                      </div>
+                      <div class="input">
+                        <label class="mb-2">End Time</label>
+                        <input type="time" [(ngModel)]="toTime" [ngModelOptions]="{ standalone: true }" />
+                      </div>
+                    </div>
+                    <div class="grid">
+                      <div class="input">
+                        <label class="mb-2">Recipient Email(s)</label>
+                        <div
+                          class="mat-chip-wrapper"
+                          [ngClass]="{
+                            'is-invalid':
+                              downloadForm.controls['recipientEmails'].hasError('required') &&
+                              downloadForm.controls['recipientEmails'].touched
+                          }"
+                        >
+                          <mat-chip-list #chipList>
+                            <mat-chip *ngFor="let chip of emails" [selectable]="selectable" (removed)="remove(chip)">
+                              {{ chip }}
+                              <mat-icon matChipRemove>cancel</mat-icon>
+                            </mat-chip>
+                            <input
+                              placeholder="Enter recipient email(s)..."
+                              [matChipInputFor]="chipList"
+                              formControlName="recipientEmails"
+                              [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
+                              (matChipInputTokenEnd)="add($event)"
+                              [ngClass]="{
+                                'is-invalid':
+                                  downloadForm.controls['recipientEmails'].hasError('required') &&
+                                  downloadForm.controls['recipientEmails'].touched
+                              }"
+                              [style.display]="!isBusy ? 'block' : 'none'"
+                            />
+                          </mat-chip-list>
+                        </div>
+                        <div style="color: #243040" class="d-flex align-items-center my-2">
+                          <mat-icon>info</mat-icon>
+                          <div class="ms-2">Kindly press the 'Enter' key after inputting your email address.</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="d-flex justify-content-center align-items-center card-footer pt-5">
+                  <button type="submit" class="btn--primary" mat-flat-button [disabled]="!downloadForm.valid || isBusy">
+                    <span class="ms-2">Download Report</span>
+                    <mat-spinner *ngIf="isBusy"></mat-spinner>
+                  </button>
+                </div>
+              </form>
+            </mat-card-content>
+          </mat-card>
+        </div>
+      </div>
+    </div>
+  </mat-drawer-container>
+</div>

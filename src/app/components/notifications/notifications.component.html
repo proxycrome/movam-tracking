@@ -1,0 +1,89 @@
+<div class="px-3 py-2" [ngClass]="mobileDevice ? 'full-hw' : 'n-container'">
+  <ng-container *ngIf="!mobileDevice">
+    <h3 class="p-10 m-0 mat-h3">Notifications</h3>
+  </ng-container>
+  <div
+    *ngIf="allNotifications?.length"
+    [style.minWidth]="mobileDevice ? '100%' : '350px'"
+    class="all-notifications"
+    (click)="$event.stopPropagation()"
+  >
+    <mat-list>
+      <mat-list-item
+        class="pos-rel cursor-p"
+        *ngFor="let notification of getDisplayList(); let i = index"
+        [matTooltipPosition]="mobileDevice ? '' : 'right'"
+      >
+        <mat-icon style="color: #757575" did matListIcon>person</mat-icon>
+        <h4 class="full-w" matLine fxLayout fxLayoutAlign="space-between center">
+          <span
+            style="font-size: 0.7rem"
+            [matTooltip]="
+              notification?.name
+                ? notification?.name
+                : notification.type == 'deviceOverspeed'
+                ? misc.speedConverter(notification?.speed) +
+                  (misc.defaultSettings.distance === 'miles' ? 'mph' : 'kmph')
+                : '---'
+            "
+          >
+            {{
+              notification?.name
+                ? _truncateText(notification?.name, 20)
+                : notification.type == 'deviceOverspeed'
+                ? misc.speedConverter(notification?.speed) +
+                  (misc.defaultSettings.distance === 'miles' ? 'mph' : 'kmph')
+                : '---'
+            }}
+          </span>
+          <span
+            [style.color]="returnNotificationType(notification.type, notification?.attributes).color"
+            class="f-12"
+            fxLayout="column"
+            fxLayoutAlign="center"
+            style="text-align: right"
+          >
+            <i>{{ returnNotificationType(notification.type, notification?.attributes).text }}</i>
+            <i *ngIf="notification.type === 'geofenceEnter'">{{ notification?.geofenceName }}</i>
+            <i *ngIf="notification.type === 'overspeed'">
+              {{
+                misc.speedConverter(notification?.speed) +
+                  '' +
+                  (misc.defaultSettings.distance === 'miles' ? 'mph' : 'kmph')
+              }}
+            </i>
+          </span>
+        </h4>
+        <span matLine>{{ notification.vehicleNo ? notification.vehicleNo : '---' }}</span>
+        <span matLine fxLayout fxLayoutAlign="space-between center">
+          <p matLine class="m-0 light-gray f-12">{{ notification.eventtime }}</p>
+          <p matLine class="m-0 light-gray f-12">{{ notification.updatedAt }}</p>
+        </span>
+        <span matLine class="full-w" fxLayout fxLayoutAlign="space-between center">
+          <span [matTooltip]="notification.address || '---'" class="m-0 light-gray f-12 ellip-long"
+            >Address: {{ _truncateText(notification?.address, 35) || '---' }}</span
+          >
+        </span>
+      </mat-list-item>
+    </mat-list>
+    <mat-divider></mat-divider>
+  </div>
+  <div
+    class="no-notifications"
+    *ngIf="!allNotifications || allNotifications?.length === 0"
+    fxLayout
+    fxLayoutAlign="center center"
+  >
+    <h3 class="mat-h3">NO NOTIFICATIONS</h3>
+  </div>
+  <div
+    (click)="$event.stopPropagation(); show = true"
+    *ngIf="!show && allNotifications.length > 3"
+    class="full-w p-10 mat-elevation-z3 cursor-p"
+    c-background
+    fxLayout
+    fxLayoutAlign="center center "
+  >
+    <p class="m-0 f-12">View All</p>
+  </div>
+</div>

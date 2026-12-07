@@ -1,0 +1,91 @@
+<div id="main" style="overflow: none" (window:resize)="responsiveDesign()" class="full-h">
+  <app-header
+    [drawer]="drawer"
+    [mobileDevice]="mobileDevice"
+    [notifyCount]="notifyCount"
+    [menuType]="menuType"
+  ></app-header>
+  <app-loading-ripple *ngIf="isFetching"></app-loading-ripple>
+  <mat-drawer-container class="full-w" [hasBackdrop]="mobileDevice ? 'true' : 'false'">
+    <mat-drawer #drawer class="mat-elevation-z" mode="over" autoFocus="false" disableClose="false">
+      <app-side-nav [mobileDevice]="mobileDevice" [misc]="misc"></app-side-nav>
+    </mat-drawer>
+    <ng-container *ngIf="!isFetching">
+      <div class="container">
+        <div class="container-header">
+          <h3>Route Management</h3>
+          <ng-container *ngIf="canCreateRoute">
+            <button mat-flat-button class="mat-flat-button b-flat-sm" [routerLink]="['/routes/create']">
+              <mat-icon>add</mat-icon> Create Route
+            </button>
+          </ng-container>
+        </div>
+        <div class="bg-white">
+          <ng-container>
+            <app-custom-table
+              [tableName]="'route'"
+              [filterOptions]="filterOps"
+              [_data]="filteredRouteList"
+              [displayedColumns]="displayedColumns"
+              [columnMap]="columnMap"
+              [actions]="actionConfigs"
+              [placeholder]="'Search by Route name, Source...'"
+              (searchEvent)="onApplySearch($event)"
+              (refreshEvent)="getRoutes()"
+              [applyLoading]="isLoading"
+              [columnOption]="colOption"
+              [exportTitle]="'ROUTE REPORT'"
+              [exportFileName]="'Movam_Route_List_'"
+              [constructedObectForExport]="constructExportObj"
+            ></app-custom-table>
+          </ng-container>
+          <ng-container *ngIf="filteredRouteList?.length === 0">
+            <app-empty-state></app-empty-state>
+          </ng-container>
+        </div>
+      </div>
+    </ng-container>
+  </mat-drawer-container>
+</div>
+
+<div class="modal fade" id="reset-status" role="dialog" #routeStatus>
+  <div class="modal-dialog modal-wrapper">
+    <div class="modal-content-wrap">
+      <div class="modal-body">
+        <div class="header-top d-flex justify-content-end align-items-center px-4 py-3">
+          <mat-icon data-bs-dismiss="modal" class="cursor" (click)="hideModal()">close</mat-icon>
+        </div>
+        <div class="container">
+          <div class="pb-3">
+            <div class="center">
+              <div class="d-flex justify-content-center my-4">
+                <img src="assets/info-ico.svg" alt="info" />
+              </div>
+              <div class="block">
+                <p class="f30 bold-text mb-0">
+                  {{ itemDetails?.status == 'active' ? ' Deactivate Route' : 'Activate Route' }}
+                  <span class="block sm-txt normal-text"
+                    >Are you sure you want to {{ itemDetails?.status == 'active' ? ' deactivate' : 'activate' }} this
+                    route?</span
+                  >
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex justify-content-center align-items-center pt-3 pb-5">
+          <button
+            type="button"
+            mat-flat-button
+            class="me-3"
+            [disabled]="isBusy"
+            (click)="resetStatus(itemDetails?.status == 'active' ? 'deactivated' : 'active', itemDetails?._id)"
+          >
+            {{ itemDetails?.status == 'active' ? 'Deactivate' : 'Activate' }} <mat-spinner *ngIf="isBusy"></mat-spinner>
+          </button>
+          <button mat-stroked-button class="btn--danger" data-bs-dismiss="modal" (click)="hideModal()">No</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

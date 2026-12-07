@@ -1,0 +1,84 @@
+#schedules {
+  * {
+    box-sizing: border-box;
+  }
+
+  .mat-toolbar {
+    box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
+    // border-bottom: solid 3px #E8E8E8;
+  }
+  .container {
+    margin-top: 7em;
+  }
+
+  .pro-image {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+  }
+  .bg-white {
+    margin: 0 auto 4em;
+    &.w-900 {
+      width: 900px;
+    }
+    .img-icon {
+      width: 27px;
+    }
+    .head {
+      padding: 1em;
+      background: #9e9e9e3b;
+      span {
+        cursor: pointer;
+        mat-icon {
+          margin-right: 10px;
+        }
+      }
+    }
+    table {
+      td.mat-cell:first-of-type {
+        padding-left: 24px !important;
+      }
+    }
+    .mat-button {
+      text-decoration: underline !important;
+    }
+  }
+  @media screen and (min-width: 370px) and (max-width: 767px) {
+    .container {
+      margin-top: 3em;
+    }
+    .bg-white {
+      width: 1500px;
+
+      &.w-900 {
+        width: auto;
+      }
+      .section {
+        mat-card {
+          padding: 0em 1em 2em !important;
+        }
+      }
+      form {
+        .scroll-panel {
+          &.px-4 {
+            padding-left: 1em !important;
+            padding-right: 1em !important;
+          }
+          .grid {
+            grid-template-columns: auto;
+          }
+        }
+      }
+    }
+  }
+  @media screen and (min-width: 1200px) and (max-width: 1439px) {
+    .overflow--wrap {
+      zoom: 90%;
+    }
+  }
+  @media screen and (min-width: 1024px) and (max-width: 1199px) {
+    .overflow--wrap {
+      zoom: 72%;
+    }
+  }
+}

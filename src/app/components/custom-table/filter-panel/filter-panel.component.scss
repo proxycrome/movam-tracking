@@ -1,0 +1,24 @@
+.filter-panel {
+  min-width: 350px;
+  .padded {
+    padding: 1em;
+  }
+}
+
+.hide {
+  display: none;
+}
+mat-select-trigger.alt {
+  .chips {
+    background: #243040;
+    color: #fff;
+    padding: 0px 14px;
+    display: inline-flex;
+    font-size: 11px;
+    margin-right: 10px;
+    align-items: center;
+    &:last-child {
+      margin-right: 0em;
+    }
+  }
+}

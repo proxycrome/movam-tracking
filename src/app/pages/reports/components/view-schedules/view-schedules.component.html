@@ -1,0 +1,208 @@
+<div id="schedules" style="overflow: none" (window:resize)="responsiveDesign()" class="full-h">
+  <app-header
+    [drawer]="drawer"
+    [mobileDevice]="mobileDevice"
+    [notifyCount]="notifyCount"
+    [menuType]="menuType"
+  ></app-header>
+  <mat-drawer-container class="full-w" [hasBackdrop]="mobileDevice ? 'true' : 'false'">
+    <mat-drawer #drawer class="mat-elevation-z" mode="over" autoFocus="false" disableClose="false">
+      <app-side-nav [mobileDevice]="mobileDevice" [misc]="misc"></app-side-nav>
+    </mat-drawer>
+    <div class="container">
+      <div class="bg-white mt-4">
+        <div class="head d-flex align-items-center justify-content-between">
+          <span class="d-flex align-items-center" (click)="gotoBack()"
+            ><mat-icon>arrow_back</mat-icon> View Schedule List</span
+          >
+        </div>
+        <ng-container *ngIf="isFetching">
+          <app-loading-ripple></app-loading-ripple>
+        </ng-container>
+        <ng-container *ngIf="!isFetching && (!scheduleList || scheduleList.length === 0)">
+          <div style="height: 100vh" class="d-flex flex-column justify-content-center align-items-center pt-5">
+            <img src="assets/no-data.svg" />
+            <label class="f12 text-grey pt-4">No data found</label>
+          </div>
+        </ng-container>
+        <div class="overflow--wrap _visible" [ngClass]="{ hide: scheduleList.length == 0 }">
+          <div class="section">
+            <ng-container *ngIf="scheduleList.length !== 0">
+              <table mat-table [dataSource]="dataSource" class="custom-table alt">
+                <ng-container matColumnDef="sn">
+                  <th mat-header-cell *matHeaderCellDef>SN</th>
+                  <td mat-cell *matCellDef="let element; let i = index">{{ i + 1 }}</td>
+                </ng-container>
+                <ng-container matColumnDef="report type">
+                  <th mat-header-cell *matHeaderCellDef>Report Type</th>
+                  <td mat-cell *matCellDef="let element">
+                    {{ element.reportType }}
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="schedule name">
+                  <th mat-header-cell *matHeaderCellDef>Schedule Name</th>
+                  <td mat-cell *matCellDef="let element">
+                    <span class="wrp-txt">{{ element.scheduleName }}</span>
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="frequency">
+                  <th mat-header-cell *matHeaderCellDef>Frequency</th>
+                  <td mat-cell *matCellDef="let element">
+                    {{ element.frequency }}
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="recurring">
+                  <th mat-header-cell *matHeaderCellDef>Recurring</th>
+                  <td mat-cell *matCellDef="let element">
+                    {{ element.recurring ? 'Yes' : 'No' }}
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="start duration">
+                  <th mat-header-cell *matHeaderCellDef>Start Duration</th>
+                  <td mat-cell *matCellDef="let element">
+                    {{ element.startDate | date: 'mediumDate' }} {{ element.startTime }}
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="end duration">
+                  <th mat-header-cell *matHeaderCellDef>End Duration</th>
+                  <td mat-cell *matCellDef="let element">
+                    {{ element.endDate | date: 'mediumDate' }} {{ element.endTime }}
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="status">
+                  <th mat-header-cell *matHeaderCellDef>Status</th>
+                  <td mat-cell *matCellDef="let element">
+                    {{ element.active ? 'Active' : 'Inactive' }}
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="action">
+                  <th mat-header-cell *matHeaderCellDef>Action</th>
+                  <td mat-cell *matCellDef="let element; let i = index">
+                    <div [matMenuTriggerFor]="menu">
+                      <span class="cursor">
+                        <mat-icon>more_horiz</mat-icon>
+                      </span>
+                      <mat-menu #menu="matMenu">
+                        <ng-container *ngIf="permissions?.permissions?.report_edit">
+                          <button (click)="getItemDetails(element._id); goToLink()" type="button" mat-menu-item>
+                            Edit
+                          </button>
+                        </ng-container>
+                        <button
+                          type="button"
+                          mat-menu-item
+                          data-bs-toggle="modal"
+                          data-bs-target="#reset-schedule"
+                          (click)="getItemDetails(element._id)"
+                        >
+                          {{ element?.active ? 'Deactivate' : 'Activate' }}
+                        </button>
+                        <ng-container *ngIf="permissions?.permissions?.report_delete">
+                          <button
+                            type="button"
+                            mat-menu-item
+                            data-bs-toggle="modal"
+                            data-bs-target="#delete-schedule"
+                            (click)="getItemDetails(element._id)"
+                          >
+                            Delete
+                          </button>
+                        </ng-container>
+                      </mat-menu>
+                    </div>
+                  </td>
+                </ng-container>
+                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+              </table>
+            </ng-container>
+            <mat-paginator
+              showFirstLastButton
+              [pageIndex]="currentPage"
+              [pageSize]="pageSize"
+              (page)="pageChanged($event)"
+              class="visibility"
+              [ngClass]="{ hidden: scheduleList.length == 0 }"
+            ></mat-paginator>
+          </div>
+        </div>
+      </div>
+    </div>
+  </mat-drawer-container>
+</div>
+<div class="modal fade" id="delete-schedule" role="dialog">
+  <div class="modal-dialog modal-wrapper">
+    <div class="modal-content-wrap">
+      <div class="modal-body">
+        <div class="header-top d-flex justify-content-end align-items-center px-4 py-3">
+          <mat-icon data-bs-dismiss="modal" class="cursor" #closebtn1>close</mat-icon>
+        </div>
+        <div class="container">
+          <div class="pb-3">
+            <div class="center">
+              <div class="d-flex justify-content-center my-4">
+                <img src="assets/thrash.gif" alt="thrash" />
+              </div>
+              <div class="block">
+                <p class="f30 bold-text mb-0">
+                  Delete Schedule
+                  <span class="block sm-txt normal-text"
+                    >Are you sure you want to delete this schedule. <br />You won’t be able to make changes after this
+                    action.</span
+                  >
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex justify-content-center align-items-center pt-3 pb-5">
+          <button type="button" mat-flat-button class="me-3" [disabled]="isBusy" (click)="confirmDelete()">
+            Yes <mat-spinner *ngIf="isBusy"></mat-spinner>
+          </button>
+          <button mat-stroked-button class="btn--danger" data-bs-dismiss="modal">No</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal fade" id="reset-schedule" role="dialog">
+  <div class="modal-dialog modal-wrapper">
+    <div class="modal-content-wrap">
+      <div class="modal-body">
+        <div class="header-top d-flex justify-content-end align-items-center px-4 py-3">
+          <mat-icon data-bs-dismiss="modal" class="cursor" #closebtn2>close</mat-icon>
+        </div>
+        <div class="container">
+          <div class="pb-3">
+            <div class="center">
+              <div class="d-flex justify-content-center my-4">
+                <img src="assets/info-ico.svg" alt="info" />
+              </div>
+              <div class="block">
+                <p class="f30 bold-text mb-0">
+                  {{ itemDetails?.active ? ' Deactivate Schedule' : 'Activate Schedule' }}
+                  <span class="block sm-txt normal-text"
+                    >Are you sure you want to {{ itemDetails?.active ? ' deactivate' : 'activate' }} this
+                    schedule.</span
+                  >
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex justify-content-center align-items-center pt-3 pb-5">
+          <button
+            type="button"
+            mat-flat-button
+            class="me-3"
+            [disabled]="isBusy"
+            (click)="resetStatus(itemDetails?.active ? 'deactivate' : 'activate')"
+          >
+            {{ itemDetails?.active ? 'Deactivate' : 'Activate' }} <mat-spinner *ngIf="isBusy"></mat-spinner>
+          </button>
+          <button mat-stroked-button class="btn--danger" data-bs-dismiss="modal">No</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

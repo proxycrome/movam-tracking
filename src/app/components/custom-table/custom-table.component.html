@@ -1,0 +1,186 @@
+<div class="overflow--wrap _visible">
+  <div class="toolbar mb-2 adjust-wrap">
+    <div class="d-flex align-items-center justify-content-between adjust-flex">
+      <div class="d-flex align-items-center">
+        <div class="search-input me-2">
+          <span><mat-icon>search</mat-icon></span>
+          <input type="text" [placeholder]="placeholder" [(ngModel)]="search" />
+        </div>
+        <button mat-flat-button class="me-2" (click)="onApplySearch()" [disabled]="applyLoading || search.length == 0">
+          <span>Apply</span><mat-spinner *ngIf="applyLoading"></mat-spinner>
+        </button>
+        <button (click)="onRefresh()" mat-button [matTooltip]="'Reset'">
+          <mat-icon>refresh</mat-icon>
+        </button>
+      </div>
+      <div class="d-flex align-items-center">
+        <div
+          class="d-flex align-items-center filterby"
+          [matMenuTriggerFor]="actionMenu"
+          #menuTrigger="matMenuTrigger"
+          *ngIf="tableName !== 'location'"
+        >
+          Filter by
+          <span class="material-icons"> arrow_drop_down </span>
+        </div>
+        <mat-menu #actionMenu="matMenu">
+          <ng-container *ngIf="!filterTemp">
+            <ng-container *ngFor="let action of filterOptions">
+              <button mat-menu-item (click)="action.handler()">{{ action.label }}</button>
+            </ng-container>
+          </ng-container>
+          <ng-container *ngIf="!!filterTemp">
+            <ng-container mat-menu-item *ngTemplateOutlet="filterTemp"></ng-container>
+          </ng-container>
+        </mat-menu>
+        <div *ngIf="selection.selected.length > 0">
+          <button mat-stroked-button class="mat-stroked-secondary sm-btn ms-1" (click)="exportData()">
+            Export {{ selection.selected.length }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="section">
+    <ng-container *ngIf="this.dataSource.data && this.dataSource.data.length">
+      <table mat-table [dataSource]="dataSource" class="table custom-table adjust-col-width w-100">
+        <ng-container *ngFor="let column of displayedColumns; let i = index" [matColumnDef]="column">
+          <th mat-header-cell *matHeaderCellDef>
+            <ng-container *ngIf="i === 0">
+              <mat-checkbox
+                (change)="$event ? masterToggle() : null"
+                [checked]="selection.hasValue() && isAllSelected()"
+                [indeterminate]="selection.hasValue() && !isAllSelected()"
+                [aria-label]="checkboxLabel()"
+              >
+              </mat-checkbox>
+            </ng-container>
+            {{ column }}
+          </th>
+
+          <ng-container *ngIf="i === 0">
+            <td mat-cell *matCellDef="let element">
+              <mat-checkbox
+                [value]="element"
+                (click)="$event.stopPropagation()"
+                (change)="$event ? itemSelection(element) : null"
+                [checked]="selection.isSelected(element)"
+              >
+                <span [ngClass]="{ indent: tableName === 'trips' }">{{
+                  tableName === 'trips' ? element[columnMap[column]].name : element[columnMap[column]]
+                }}</span>
+                <p class="m-0" *ngIf="tableName === 'trips'">{{ element[columnMap[column]].phoneNumber }}</p>
+              </mat-checkbox>
+            </td>
+          </ng-container>
+
+          <ng-container *ngIf="tableName === 'trips' && column === 'Status'">
+            <td mat-cell *matCellDef="let element">
+              <span
+                class="status"
+                [ngClass]="{
+                  yellow: element[columnMap[column]] === 'pending',
+                  green: element[columnMap[column]] === 'in_progress',
+                  'deep-green': element[columnMap[column]] === 'ended',
+                  gray: element[columnMap[column]] === 'draft',
+                  orange: element[columnMap[column]] === 'cancelled'
+                }"
+                >{{ convertString(element[columnMap[column]]) }}</span
+              >
+            </td>
+          </ng-container>
+          <ng-container *ngIf="tableName === 'trips' && column === 'Trip ID'">
+            <td mat-cell *matCellDef="let element">
+              <div class="d-flex align-items-center gap-1">
+                <span>{{ element[columnMap[column]].tripId | shorten: 10 }}</span>
+                <span *ngIf="element[columnMap[column]].tripType === 'two-way'"
+                  ><img [matTooltip]="'Two Way'" src="assets/twoway-icon.svg" alt="two-way"
+                /></span>
+                <span *ngIf="element[columnMap[column]].tripType === 'one-way'"
+                  ><img [matTooltip]="'One Way'" src="assets/oneway-icon.svg" alt="one-way"
+                /></span>
+              </div>
+            </td>
+          </ng-container>
+          <ng-container *ngIf="column === 'Created At'">
+            <td mat-cell *matCellDef="let element">
+              <span>{{ timezonePipe.transform(element.createdAt) }}</span>
+            </td>
+          </ng-container>
+          <ng-container *ngIf="i !== 0 && column !== 'Actions'">
+            <td mat-cell *matCellDef="let element">
+              <ng-container *ngIf="columnMap[column].includes('.')">
+                <span>{{ getPropertyByPath(element, columnMap[column]) }}</span>
+              </ng-container>
+              <ng-container *ngIf="!columnMap[column].includes('.')">
+                {{ element[columnMap[column]] }}
+              </ng-container>
+            </td>
+          </ng-container>
+
+          <!-- Action column -->
+          <ng-container *ngIf="column === 'Actions'">
+            <td mat-cell *matCellDef="let element">
+              <ng-container *ngIf="hasActionConfig(element); else noConfig">
+                <ng-container *ngIf="element.actionConfigs.length">
+                  <div class="d-flex align-items-center action_dropdown" [matMenuTriggerFor]="actionMenu">
+                    Action
+                    <span class="material-icons"> arrow_drop_down </span>
+                  </div>
+                  <mat-menu #actionMenu="matMenu">
+                    <ng-container *ngFor="let action of element.actionConfigs; let j = index">
+                      <button mat-menu-item (click)="action.handler(element)">
+                        {{ action.label }}
+                      </button>
+                    </ng-container>
+                  </mat-menu>
+                </ng-container>
+              </ng-container>
+              <ng-template #noConfig>
+                <div class="d-flex align-items-center action_dropdown" [matMenuTriggerFor]="actionMenu">
+                  Action
+                  <span class="material-icons"> arrow_drop_down </span>
+                </div>
+                <mat-menu #actionMenu="matMenu">
+                  <ng-container *ngFor="let action of actions; let j = index">
+                    <button mat-menu-item (click)="action.handler(element)">
+                      {{ action.label }}
+                    </button>
+                  </ng-container>
+                </mat-menu>
+              </ng-template>
+            </td>
+          </ng-container>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr
+          mat-row
+          *matRowDef="let row; columns: displayedColumns"
+          [ngClass]="{
+            'bg-wrap': selection.isSelected(row),
+            'border-yellow': row.status === 'pending',
+            'border-green': row.status === 'active' || row.status === 'in_progress',
+            'border-grey': row.status === 'draft',
+            'border-red': row.status === 'deactivated' || row.status === 'cancelled',
+            'border-deep-green': row.status === 'ended'
+          }"
+        ></tr>
+
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell" [attr.colspan]="displayedColumns.length">
+            No data matching the search item: "{{ search }}"
+          </td>
+        </tr>
+      </table>
+    </ng-container>
+    <div [hidden]="this.dataSource.data.length == 0">
+      <mat-paginator
+        [pageIndex]="currentPage"
+        [pageSizeOptions]="[5, 10, 25, 100]"
+        (page)="pageChanged($event)"
+        [pageSize]="pageSize"
+      ></mat-paginator>
+    </div>
+  </div>
+</div>

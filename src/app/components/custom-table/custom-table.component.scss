@@ -1,0 +1,68 @@
+.adjust-wrap {
+  .adjust-flex {
+    padding: 2em 1em 0em;
+  }
+}
+
+.filterby {
+  padding: 6px 14px;
+  border-radius: 4px;
+  background: #f5f5f5;
+  border-radius: 2px;
+  cursor: pointer;
+  width: fit-content;
+  font-size: 12px;
+
+  span {
+    color: grey;
+  }
+}
+
+.indent {
+  font-size: 14px;
+  line-height: 24px;
+  font-weight: 500;
+}
+
+.status {
+  width: -webkit-fill-available;
+  height: 32px;
+  border-radius: 8px;
+  justify-content: center;
+  display: flex !important;
+  align-items: center;
+
+  &.yellow {
+    background: #fef0c5;
+    color: #904e2c;
+  }
+  &.green {
+    background: #d3fadf;
+    color: #014a2c;
+  }
+  &.deep-green {
+    background: #43aa62;
+    color: #fff;
+  }
+  &.red {
+    background: #fad3d3;
+    color: #4a0101;
+  }
+  &.gray {
+    background: #d9d9d9;
+    color: #303030;
+  }
+  &.orange {
+    background: orange;
+    color: #000000;
+  }
+}
+::ng-deep .mat-menu-content {
+  overflow: hidden;
+}
+::ng-deep .mat-menu-panel {
+  max-width: max-content !important;
+}
+::ng-deep .mat-checkbox-inner-container {
+  margin-right: 18px !important;
+}

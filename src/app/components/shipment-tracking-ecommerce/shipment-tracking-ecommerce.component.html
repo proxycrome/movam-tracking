@@ -1,0 +1,226 @@
+<div class="loading-indicator-full" *ngIf="isLoading">
+  <!-- <div class="loading-indicator-full"> -->
+  <div>
+    <img src="assets/ecom-shipment/logo.svg" />
+    <mat-spinner strokeWidth="3" [diameter]="80" color="accent"></mat-spinner>
+  </div>
+</div>
+
+<div class="shipment-outer-body">
+  <div id="header">
+    <img height="40px" src="{{ shipmentDetails?.shipperLogo }}" alt="omnibiz_logo" />
+    <h1 class="heading" style="color: #00239d; font-weight: 700">{{ shipmentDetails?.shipperName }}</h1>
+  </div>
+
+  <div class="shipment-inner-body">
+    <!-- Mobile Side Section -->
+    <div class="side-section mobile-view">
+      <div>
+        <!-- <div>
+                    <img height="40px" src="{{shipmentDetails?.shipperLogo}}" alt="omnibiz_logo">
+                </div> -->
+        <h1 class="heading draggable-by-cupertino-1" style="color: #00239d; font-weight: 700">
+          {{ shipmentDetails?.shipperName }}
+        </h1>
+        <h2 class="draggable-by-cupertino-2">Shipment ID: {{ shipmentDetails?.shipmentId }}</h2>
+
+        <div class="driver-det draggable-by-cupertino-3">
+          <div>
+            <img src="assets/ecom-shipment/avatar.svg" alt="avatar" />
+            <div>
+              <p>Driver</p>
+              <p>{{ shipmentDetails?.driver?.name }}</p>
+              <p>{{ shipmentDetails?.driver?.phoneNo }}</p>
+            </div>
+          </div>
+          <img (click)="dailNo('+23470756565653')" src="assets/ecom-shipment/phone-icon.svg" alt="phone icon" />
+        </div>
+
+        <h2>Trip Details</h2>
+
+        <div class="timeline">
+          <!-- FROM starts here -->
+          <div class="single-timeline">
+            <div>
+              <div class="round-icon" style="top: initial"></div>
+              <!-- <div class="vl"></div> -->
+            </div>
+            <div style="position: relative; top: -6px; border-bottom: initial" class="text-body">
+              <div style="display: flex; align-items: center">
+                <h2 style="margin: 0">From:</h2>
+                <img src="assets/ecom-shipment/hub-label.svg" alt="home" />
+              </div>
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  border-top: 1px dotted #0000001a;
+                "
+              >
+                <div class="second" style="margin: 0">{{ shipmentDetails?.startAddress }}</div>
+                <img src="assets/ecom-shipment/home.svg" alt="home" />
+              </div>
+            </div>
+          </div>
+
+          <!-- TO start here -->
+          <ng-container *ngFor="let order of shipmentDetails?.orders; let i = index">
+            <div class="single-timeline">
+              <div>
+                <div class="round-icon" [style]="i === 0 ? 'top: 49px;' : ''"></div>
+              </div>
+              <div class="text-body">
+                <h2 *ngIf="i === 0">To:</h2>
+                <div class="first">
+                  <div>Order ID: {{ order.orderId }}</div>
+                  <div
+                    [style]="doneStatus.includes(order.orderStatus.toLowerCase()) ? 'background-color: #00239D80;' : ''"
+                  >
+                    {{ order.orderStatus }}
+                  </div>
+                  <img
+                    [src]="
+                      doneStatus.includes(order.orderStatus.toLowerCase())
+                        ? 'assets/ecom-shipment/done-location.svg'
+                        : 'assets/ecom-shipment/inprog-location.svg'
+                    "
+                    alt="inprogress location icon"
+                  />
+                </div>
+                <div class="second">{{ order.orderAddress }}</div>
+                <div class="third">
+                  Estimate Time:&nbsp;&nbsp;&nbsp;{{ formatTime(order?.eta?.min) }}min -
+                  {{ formatTime(order?.eta?.max) }}min
+                </div>
+              </div>
+            </div>
+          </ng-container>
+        </div>
+
+        <div class="vehicle-det">
+          <img src="assets/ecom-shipment/ecomm-truck.svg" alt="ecomm-truck" />
+          <div>
+            <p>Vehicle No:</p>
+            <p>Shipment Status:</p>
+          </div>
+          <div>
+            <p>{{ shipmentDetails?.vehicleNo }}</p>
+            <p>{{ shipmentDetails?.shipmentStatus.replaceAll('-', ' ') }}</p>
+          </div>
+        </div>
+
+        <div id="footer" style="padding: 0 15px">Powered by Movam</div>
+      </div>
+    </div>
+
+    <!-- Desktop Side Section -->
+    <div class="side-section desktop-view">
+      <div>
+        <h1 class="heading">{{ shipmentType === 'shipment' ? 'Hub Manager' : shipmentDetails?.shipperName }}</h1>
+        <h2>Shipment ID: {{ shipmentDetails?.shipmentId }}</h2>
+
+        <h2>Trip Details</h2>
+
+        <div class="timeline">
+          <!-- FROM starts here -->
+          <div class="single-timeline">
+            <div>
+              <div class="round-icon" style="top: initial"></div>
+              <!-- <div class="vl"></div> -->
+            </div>
+            <div style="position: relative; top: -6px; border-bottom: initial" class="text-body">
+              <div style="display: flex; align-items: center">
+                <h2 style="margin: 0">From:</h2>
+                <img src="assets/ecom-shipment/hub-label.svg" alt="home" />
+              </div>
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  border-top: 1px dotted #0000001a;
+                "
+              >
+                <div class="second" style="margin: 0">{{ shipmentDetails?.startAddress }}</div>
+                <img src="assets/ecom-shipment/home.svg" alt="home" />
+              </div>
+            </div>
+          </div>
+
+          <!-- TO start here -->
+          <ng-container *ngFor="let order of shipmentDetails?.orders; let i = index">
+            <div class="single-timeline">
+              <div>
+                <div class="round-icon" [style]="i === 0 ? 'top: 49px;' : ''"></div>
+              </div>
+              <div class="text-body">
+                <h2 *ngIf="i === 0">To:</h2>
+                <div class="first">
+                  <div>Order ID: {{ order.orderId }}</div>
+                  <div
+                    [style]="doneStatus.includes(order.orderStatus.toLowerCase()) ? 'background-color: #00239D80;' : ''"
+                  >
+                    {{ order.orderStatus }}
+                  </div>
+                  <img
+                    [src]="
+                      doneStatus.includes(order.orderStatus.toLowerCase())
+                        ? 'assets/ecom-shipment/done-location.svg'
+                        : 'assets/ecom-shipment/inprog-location.svg'
+                    "
+                    alt="inprogress location icon"
+                  />
+                </div>
+                <div class="second">{{ order.orderAddress }}</div>
+                <div class="third">
+                  Estimate Time:&nbsp;&nbsp;&nbsp;{{ formatTime(order?.eta?.min) }}min -
+                  {{ formatTime(order?.eta?.max) }}min
+                </div>
+              </div>
+            </div>
+          </ng-container>
+        </div>
+
+        <div class="driver-det">
+          <div>
+            <img src="assets/ecom-shipment/avatar.svg" alt="avatar" />
+            <div>
+              <p>Driver</p>
+              <p>{{ shipmentDetails?.driver?.name }}</p>
+              <p>{{ shipmentDetails?.driver?.phoneNo }}</p>
+            </div>
+          </div>
+          <img (click)="dailNo('+23470756565653')" src="assets/ecom-shipment/phone-icon.svg" alt="phone icon" />
+        </div>
+
+        <div class="vehicle-det">
+          <img
+            [src]="
+              shipmentDetails?.vehicleType.toLowerCase() === 'bike'
+                ? 'assets/ecom-shipment/motorcycle.svg'
+                : 'assets/ecom-shipment/ecomm-truck.svg'
+            "
+            alt="vehicle icon"
+          />
+          <div>
+            <p>Vehicle No:</p>
+            <p>Shipment Status:</p>
+          </div>
+          <div>
+            <p>{{ shipmentDetails?.vehicleNo }}</p>
+            <p>{{ shipmentDetails?.shipmentStatus.replaceAll('-', ' ') }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="map-section">
+      <div style="display: flex; justify-content: center; padding: 10px 0" class="mobile-view">
+        <img height="40px" src="{{ shipmentDetails?.shipperLogo }}" alt="omnibiz_logo" />
+      </div>
+      <agm-map #map style="height: 100%; width: 100%" (mapReady)="mapReady($event)"> </agm-map>
+    </div>
+  </div>
+
+  <div id="footer">Powered by Movam</div>
+</div>

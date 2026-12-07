@@ -1,0 +1,548 @@
+<div (window:resize)="responsiveDesign()" class="full-h">
+  <app-header
+    [drawer]="drawer"
+    [notification]="notifications"
+    (openBtnSheet)="_openBtmSheet($event)"
+    [mobileDevice]="mobileDevice"
+    (showDirections)="getDirections($event)"
+    (liveDevice)="_setLiveDevice($event)"
+    (getPoiVeh)="_getPoiVeh($event)"
+    (showPoi)="showPOI($event)"
+    [notifyCount]="notifyCount"
+    [screen]="screen"
+    (showMenuType)="showMenuType($event, drawer)"
+    [showLiveDataOriginal]="showLiveDataOriginal"
+    [menuType]="menuType"
+  ></app-header>
+  <app-loading-ripple *ngIf="_isDataFetching"></app-loading-ripple>
+  <!-- DRAWER -->
+  <mat-drawer-container class="full-w sidenav" [hasBackdrop]="mobileDevice ? 'true' : 'false'">
+    <!--MOBILE NOTIFICATION SIDE NAV -->
+    <mat-drawer
+      #notifications
+      mode="over"
+      autoFocus="false"
+      class="full-hw notificationIcon no-overflow-y"
+      position="end"
+    >
+      <div *ngIf="mobileDevice" style="background: white" class="full-hw overflow">
+        <app-notifications (countNotifications)="notificationCount($event)"></app-notifications>
+      </div>
+    </mat-drawer>
+    <mat-drawer #drawer class="mat-elevation-z" mode="over" autoFocus="false" disableClose="false">
+      <!-- MOBILE SIDE NAV  -->
+      <div *ngIf="mobileDevice" class="mob-sidenav bck-color">
+        <mat-card class="mat-elevation-z bck-color">
+          <mat-card-header>
+            <div mat-card-avatar>
+              <button *ngIf="!misc?.authUser?.image" mat-icon-button class="user-icon">
+                <mat-icon>person</mat-icon>
+              </button>
+              <img *ngIf="misc?.authUser?.image" [src]="misc?.authUser?.image" class="pro-image" />
+              <p class="m-0 gray"></p>
+            </div>
+
+            <mat-card-title>{{ misc?.authUser?.name }}</mat-card-title>
+            <mat-card-subtitle style="word-break: break-word">{{ misc?.authUser?.email }}</mat-card-subtitle>
+          </mat-card-header>
+        </mat-card>
+        <mat-divider></mat-divider>
+        <div>
+          <mat-action-list>
+            <button
+              class="secondary"
+              mat-list-item
+              (click)="showPOI ? changeMenuType('lt', drawer) : gotoRoute('home', drawer)"
+            >
+              <span fxLayout fxLayoutAlign="start center">
+                <img
+                  style="width: 20px; margin: 0 10px 0 3px; object-fit: scale-down"
+                  src="assets/liveTracking.png"
+                  class="cursor-p"
+                />
+                <h3 class="m-0 f-16 primary">Live Tracking</h3>
+              </span>
+            </button>
+
+            <button
+              *ngIf="misc?.authUser?.role !== 'shipper'"
+              class="secondary"
+              mat-list-item
+              (click)="changeMenuType('poi', drawer)"
+            >
+              <mat-icon class="cursor-p m-right10">flag</mat-icon>
+              Geofence
+            </button>
+            <mat-expansion-panel *ngIf="canViewTrips || canViewRoute || canViewLocation">
+              <mat-expansion-panel-header>
+                <mat-panel-title>
+                  <span fxLayout fxLayoutAlign="start center" fxLayoutGap="20px">
+                    <img width="17px" src="assets/trip-ico.svg" class="cursor-p" />
+                    <h3 class="m-0 f-14 primary">Trip Management</h3>
+                  </span>
+                </mat-panel-title>
+              </mat-expansion-panel-header>
+              <button mat-menu-item (click)="gotoRoute('/trips/overview')" *ngIf="canViewTrips">Trips</button>
+              <button mat-menu-item (click)="gotoRoute('/routes/overview')" *ngIf="canViewRoute">Routes</button>
+              <button mat-menu-item (click)="gotoRoute('/locations/overview')" *ngIf="canViewLocation">
+                Locations
+              </button>
+            </mat-expansion-panel>
+            <button
+              *ngIf="misc?.authUser?.role !== 'shipper'"
+              class="secondary"
+              mat-list-item
+              (click)="gotoRoute('/report/report-overview')"
+            >
+              <span fxLayout fxLayoutAlign="start center" fxLayoutGap="10px">
+                <img style="width: 20px; object-fit: scale-down" src="assets/report-icon.svg" class="cursor-p" />
+                <h3 class="m-0 f-16 primary">Reports</h3>
+              </span>
+            </button>
+            <!-- <button
+              *ngIf="misc?.authUser?.role !== 'shipper'"
+              class="secondary"
+              mat-list-item
+              (click)="gotoReport('p-report')"
+            >
+              <span fxLayout fxLayoutAlign="start center" fxLayoutGap="10px">
+                <img style="width: 20px; object-fit: scale-down" src="assets/p-report.svg" class="cursor-p" />
+                <h3 class="m-0 f-16 primary">Parking Report</h3>
+              </span>
+            </button>
+            <button
+              *ngIf="misc?.authUser?.role !== 'shipper'"
+              class="secondary"
+              mat-list-item
+              (click)="gotoReport('s-report')"
+            >
+              <span fxLayout fxLayoutAlign="start center" fxLayoutGap="10px">
+                <img style="width: 20px; object-fit: scale-down" src="assets/s-report.svg" class="cursor-p" />
+                <h3 class="m-0 f-16 primary">General Summary Report</h3>
+              </span>
+            </button>
+            <button
+              *ngIf="misc?.authUser?.role !== 'shipper'"
+              class="secondary"
+              mat-list-item
+              (click)="gotoRoute('report/geofencing')"
+            >
+              <span fxLayout fxLayoutAlign="start center" fxLayoutGap="10px">
+                <img style="width: 20px; object-fit: scale-down" src="assets/geo-fence.svg" class="cursor-p" />
+                <h3 class="m-0 f-16 primary">Geofence Report</h3>
+              </span>
+            </button>
+            <button
+              *ngIf="misc?.authUser?.role !== 'shipper'"
+              class="secondary"
+              mat-list-item
+              (click)="gotoRoute('report/over-speeding')"
+            >
+              <span fxLayout fxLayoutAlign="start center" fxLayoutGap="10px">
+                <img style="width: 20px; object-fit: scale-down" src="assets/overspeeding.svg" class="cursor-p" />
+                <h3 class="m-0 f-16 primary">Overspeeding Report</h3>
+              </span>
+            </button> -->
+            <button class="secondary" mat-list-item [routerLink]="['/settings']">
+              <mat-icon class="cursor-p m-right10">settings</mat-icon>
+              Settings
+            </button>
+          </mat-action-list>
+        </div>
+      </div>
+
+      <!-- LIVE TRACKING  -->
+      <div
+        *ngIf="menuType == 'lt' && !mobileDevice"
+        class="in-drawer-lt w-nine"
+        fxLayout="column"
+        fxLayoutAlign="center center"
+      >
+        <div class="close" fxLayout fxLayoutAlign="end start">
+          <mat-icon class="close-icon cursor-p" (click)="drawer.toggle()">close</mat-icon>
+        </div>
+        <div class="w-nine p-2" fxLayout fxLayoutAlign="space-between center">
+          <p class="white f-15 m-0 f-600">Live Tracking</p>
+        </div>
+        <div class="overflow no-overflow-x main-drawer full-w" fxLayout="column" fxLayoutAlign="start center">
+          <div class="w-nine">
+            <app-live-tracking
+              (selectedFilters)="filters($event)"
+              (focusDevice)="showVehicle($event)"
+              (markersEv)="setMarkers($event)"
+            >
+            </app-live-tracking>
+          </div>
+        </div>
+      </div>
+      <!-- POINT OF INTEREST  -->
+      <div
+        *ngIf="menuType == 'poi' && !mobileDevice"
+        class="in-drawer-lt w-nine"
+        fxLayout="column"
+        fxLayoutAlign="center center"
+      >
+        <div class="close" fxLayout fxLayoutAlign="end start">
+          <mat-icon class="close-icon cursor-p" (click)="drawer.toggle()">close</mat-icon>
+        </div>
+        <div class="w-nine p-2" fxLayout fxLayoutAlign="space-between center">
+          <p class="white f-15 m-0 f-600">Geofence</p>
+          <!-- <mat-icon class="white f-20 cursor-p">open_in_new</mat-icon> -->
+        </div>
+        <div class="overflow no-overflow-x main-drawer full-w" fxLayout="column" fxLayoutAlign="start center">
+          <div class="w-nine">
+            <app-point-of-interest [poiData]="allPoi" (deletePOI)="deletePOI($event)"> </app-point-of-interest>
+          </div>
+        </div>
+      </div>
+    </mat-drawer>
+    <mat-drawer-content>
+      <!-- CURRENT LIVE TRACKING DEVICE Mobile Pop Window -->
+      <div
+        *ngIf="liveDevice && mobileDevice && menuType === 'lt'"
+        class="top track-list mat-elevation-z3"
+        fxLayout
+        fxLayoutAlign="start center"
+        fxLayoutGap="20px"
+      >
+        <div class="full-w" fxLayout="column">
+          <div fxLayout fxLayoutAlign="space-between center" fxLayoutGap="20px">
+            <p class="m-0 f-12" *ngIf="!liveDevice?.lastSeen">
+              {{ timeService.returnFromNow(liveDevice?.device?.lastUpdate) }}
+            </p>
+            <p class="m-0 f-12" *ngIf="liveDevice?.lastSeen">{{ liveDevice?.lastSeen }}</p>
+            <span fxLayout fxLayoutAlign="start center" fxLayoutGap="10px">
+              <span>
+                <p class="m-0 f-12">
+                  {{ misc.speedConverter(liveDevice?.device?.speed, misc.defaultSettings?.distance) }}
+                  {{ misc.defaultSettings?.distance === 'miles' ? 'Mph' : 'Kmph' }}
+                </p>
+              </span>
+              <img
+                height="12px"
+                [matTooltip]="liveDevice?.device?.attributes?.rssi"
+                [src]="liveDevice?.device?.attributes?.rssi > 70 ? 'assets/fullSignal.png' : 'assets/hfSignal.png'"
+                alt=""
+              />
+              <img
+                height="12px"
+                [matTooltip]="'Ignition ' + (liveDevice?.device?.attributes?.ignition ? 'ON' : 'OFF')"
+                [src]="liveDevice?.device?.attributes?.ignition ? 'assets/greenkey1.png' : 'assets/ignRed.png'"
+                alt=""
+              />
+              <img
+                height="12px"
+                [src]="liveDevice?.device?.attributes?.charge ? 'assets/greenCharge.png' : 'assets/redCharge.png'"
+                alt=""
+              />
+            </span>
+          </div>
+          <div fxLayout fxLayoutAlign="space-between center">
+            <span>
+              <p class="m-0">{{ liveDevice?.device?.name || '---' }}</p>
+              <p class="m-0 f-12">{{ liveDevice?.device?.address || '-' }}</p>
+            </span>
+            <!-- <span propagationStop fxLayout fxLayoutAlign="center center" fxLayoutGap="10px"> </span> -->
+            <div>
+              <img
+                height="17px"
+                width="23px"
+                [src]="'assets/backTracking.png'"
+                (click)="changeMenuType('bt', drawer, liveDevice)"
+              />
+              <img class="close-livedevice" (click)="closeliveDeviceModal()" src="assets/close.svg" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="!drawer?.opened" fxLayout fxLayoutAlign="start center" class="slider">
+        <div class="slide">
+          <div class="back-slide"></div>
+          <div class="togg" (click)="drawer.toggle()">
+            <mat-icon class="white">keyboard_arrow_right</mat-icon>
+          </div>
+        </div>
+      </div>
+
+      <div class="full-hw" fxLayout fxLayoutAlign="end center">
+        <!-- Leaflet MAP -->
+        <div class="map-container">
+          <div class="map-frame">
+            <div id="leafletmap"></div>
+          </div>
+        </div>
+
+        <!-- SEARCH AND FILTER -->
+        <div style="margin-right: 30px" *ngIf="!mobileDevice" class="nav" fxLayout fxLayoutAlign="end center">
+          <!-- <div *ngIf="!mobileDevice" class="nav w-nine" fxLayout fxLayoutAlign="end center"> -->
+          <!-- NOTIFICATION  -->
+          <div fxLayoutGap="10px" style="display: flex; align-items: center">
+            <ng-container *ngIf="menuType == 'lt' && showFollowButtons">
+              <button
+                (click)="followToggle()"
+                mat-icon-button
+                disableRipple="true"
+                matTooltip="{{ isFollow ? 'Unfollow' : 'Follow' }}"
+              >
+                <!-- <mat-icon [style]="isFollow?'background-color: #e5e5e5':'background-color: #fff'"  class="w-background font shadow mat-elevation-z4">my_location</mat-icon> -->
+                <img
+                  [class]="isFollow ? 'custom-icon unfollow' : 'custom-icon follow'"
+                  [src]="isFollow ? 'assets/unfollow.svg' : 'assets/follow.svg'"
+                />
+              </button>
+
+              <button (click)="restore()" mat-icon-button disableRipple="true" matTooltip="Reset">
+                <mat-icon class="w-background font shadow mat-elevation-z4">refresh</mat-icon>
+              </button>
+            </ng-container>
+
+            <ng-container *ngIf="menuType == 'poi' && showPOIResetButton">
+              <button (click)="restorePOIInitView()" mat-icon-button disableRipple="true" matTooltip="Reset">
+                <mat-icon class="w-background font shadow mat-elevation-z4">refresh</mat-icon>
+              </button>
+            </ng-container>
+
+            <button mat-icon-button disableRipple="true" matTooltip="Notification">
+              <mat-icon
+                *ngIf="!isNotificationFetching"
+                [matMenuTriggerFor]="notify"
+                class="w-background font shadow mat-elevation-z4"
+                matBadge="{{ notifyCount }}"
+                matBadgeSize="small"
+                matBadgeColor="warn"
+              >
+                notifications
+              </mat-icon>
+              <mat-spinner *ngIf="isNotificationFetching"></mat-spinner>
+            </button>
+            <mat-menu #notify="matMenu" style="display: none">
+              <app-notifications (countNotifications)="notificationCount($event)"></app-notifications>
+            </mat-menu>
+
+            <button
+              *ngIf="menuType == 'bt' || menuType == 'lt'"
+              mat-icon-button
+              disableRipple="true"
+              #downloadMenu="matMenuTrigger"
+              matTooltip="Download"
+              [matMenuTriggerFor]="download"
+              [disabled]="!isDownloadActive"
+            >
+              <mat-icon class="w-background font shadow mat-elevation-z4" *ngIf="isDownloadActive && !isFileDownloading"
+                >download</mat-icon
+              >
+              <div>
+                <mat-spinner *ngIf="!isDownloadActive"></mat-spinner>
+                <mat-spinner *ngIf="isFileDownloading"> </mat-spinner>
+              </div>
+              <mat-menu style="display: none" #download="matMenu" class="menu mat-elevation-z10" xPosition="before">
+                <ng-container *ngIf="menuType == 'bt'">
+                  <button
+                    fxLayout
+                    fxLayoutAlign="start center"
+                    fxLayoutGap="10px"
+                    mat-menu-item
+                    (click)="downloadBackTrackingData('xls')"
+                  >
+                    <mat-icon class="light-gray">file_download</mat-icon>
+                    <span>XLS</span>
+                  </button>
+                </ng-container>
+                <ng-container *ngIf="menuType == 'lt'">
+                  <button
+                    fxLayout
+                    fxLayoutAlign="start center"
+                    fxLayoutGap="10px"
+                    mat-menu-item
+                    (click)="exportToExcel()"
+                  >
+                    <mat-icon class="light-gray">file_download</mat-icon>
+                    <span>Export to Excel</span>
+                  </button>
+                </ng-container>
+              </mat-menu>
+            </button>
+
+            <button mat-icon-button disableRipple="true" matTooltip="Settings" [routerLink]="['/settings']">
+              <mat-icon class="w-background font shadow mat-elevation-z4">settings</mat-icon>
+            </button>
+          </div>
+        </div>
+        <div *ngIf="mobileDevice" style="top: 13%" class="nav" fxLayout fxLayoutAlign="end center">
+          <!-- <div *ngIf="mobileDevice" style="top: 15%" class="nav w-nine" fxLayout fxLayoutAlign="end center"> -->
+          <!-- NOTIFICATION  -->
+          <div fxLayoutGap="10px">
+            <ng-container *ngIf="menuType == 'lt' && showFollowButtons">
+              <button
+                (click)="followToggle()"
+                mat-icon-button
+                disableRipple="true"
+                matTooltip="{{ isFollow ? 'Unfollow' : 'Follow' }}"
+              >
+                <img
+                  [class]="isFollow ? 'custom-icon unfollow' : 'custom-icon follow'"
+                  [src]="isFollow ? 'assets/unfollow.svg' : 'assets/follow.svg'"
+                />
+              </button>
+              <button (click)="restore()" mat-icon-button disableRipple="true" matTooltip="Reset">
+                <mat-icon class="w-background font shadow mat-elevation-z4">refresh</mat-icon>
+              </button>
+            </ng-container>
+            <button
+              *ngIf="menuType == 'bt' || menuType == 'lt'"
+              mat-icon-button
+              disableRipple="true"
+              #downloadMenu="matMenuTrigger"
+              matTooltip="Download"
+              [matMenuTriggerFor]="download"
+              [disabled]="!isDownloadActive"
+            >
+              <mat-icon class="w-background font shadow mat-elevation-z4" *ngIf="isDownloadActive && !isFileDownloading"
+                >download</mat-icon
+              >
+              <div>
+                <mat-spinner *ngIf="!isDownloadActive"> </mat-spinner>
+                <mat-spinner *ngIf="isFileDownloading"> </mat-spinner>
+              </div>
+              <mat-menu style="display: none" #download="matMenu" class="menu mat-elevation-z10" xPosition="before">
+                <button
+                  fxLayout
+                  fxLayoutAlign="start center"
+                  fxLayoutGap="10px"
+                  mat-menu-item
+                  (click)="exportToExcel()"
+                >
+                  <mat-icon class="light-gray">file_download</mat-icon>
+                  <span>Export to Excel</span>
+                </button>
+              </mat-menu>
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="mobileDevice" class="nav w-nine" fxLayout fxLayoutAlign="end center">
+          <ng-container *ngIf="menuType == 'poi' && showPOIResetButton">
+            <button (click)="restorePOIInitView()" mat-icon-button disableRipple="true" matTooltip="Reset">
+              <mat-icon class="w-background font shadow mat-elevation-z4">refresh</mat-icon>
+            </button>
+          </ng-container>
+        </div>
+      </div>
+      <!-- TOGGLE BUTTON  -->
+      <div cdkDrag [cdkDragStartDelay]="1000" class="marker" fxLayout="column" fxLayoutGap="20px" fxLayoutGap.xs="10px">
+        <div style="display: flex">
+          <div
+            *ngIf="!mobileDevice && menuType == 'lt'"
+            fxLayout
+            fxLayout.xs="column"
+            fxLayoutAlign="start"
+            style="min-width: inherit; margin-right: 10px"
+            class="mat-elevation-z8 status-p"
+          >
+            <div
+              (click)="triggerStatusFilter('reset', 4, drawer)"
+              class="status-c"
+              [ngClass]="4 === clickedStatus ? 'clicked-status' : ''"
+              style="width: 62.5px; cursor: pointer; border-radius: 5px"
+            >
+              <div fxLayout fxLayoutAlign="center center" fxLayoutGap="5px" class="child">
+                <img width="20px" [src]="'assets/all-ico.svg'" />
+                <p style="padding: 2px 0" class="m-0 mat-body">
+                  {{ showLiveDataOriginal ? showLiveDataOriginal.length : showLiveData.length }}
+                </p>
+              </div>
+              <div class="child-no-b">
+                <p class="m-0 desc mat-body">All</p>
+              </div>
+            </div>
+          </div>
+          <div
+            *ngIf="!mobileDevice && menuType == 'lt'"
+            fxLayout
+            fxLayout.xs="column"
+            fxLayoutAlign="start"
+            class="mat-elevation-z8 status-p"
+          >
+            <div
+              (click)="triggerStatusFilter(status.status.toLowerCase(), i, drawer)"
+              [ngClass]="i === clickedStatus ? 'clicked-status' : ''"
+              style="cursor: pointer; border-radius: 5px"
+              *ngFor="let status of markerService.allStatus; let i = index"
+              class="status-c"
+              fxFlex="25"
+              fxLayout="column"
+            >
+              <div fxLayout fxLayoutAlign="center center" fxLayoutGap="5px" class="child">
+                <img width="20px" [src]="status.icon" />
+                <p class="m-0 mat-body">{{ status.sum }}</p>
+              </div>
+              <div class="child-no-b">
+                <p class="m-0 desc mat-body">{{ status.status }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button
+          class="ex-trigger mat-elevation-z8"
+          *ngIf="mobileDevice && menuType == 'lt'"
+          mat-icon-button
+          (isOpen)="vehStatusOpen($event)"
+          expand
+        >
+          <img width="20px" [src]="!vehStatusIsOpen ? 'assets/veh_status_open.svg' : 'assets/veh_status_close.svg'" />
+        </button>
+        <div *ngIf="mobileDevice && menuType == 'lt'" class="ex-body expand-body mat-elevation-z8">
+          <div fxLayout="column">
+            <div
+              (click)="triggerStatusFilter('reset', 4)"
+              class="status-c"
+              [ngClass]="4 === clickedStatus ? 'clicked-status' : ''"
+              style="width: 62.5px; cursor: pointer; border-radius: 5px"
+            >
+              <div fxLayout fxLayoutAlign="center center" fxLayoutGap="5px" class="child">
+                <img width="11px" [src]="'assets/all-ico.svg'" />
+                <p style="padding: 2px 0" class="m-0 mat-body">
+                  {{ showLiveDataOriginal ? showLiveDataOriginal.length : showLiveData.length }}
+                </p>
+              </div>
+              <!-- <div class="child-no-b"> -->
+              <p class="m-0 desc mat-body">All</p>
+            </div>
+            <div
+              (click)="
+                !mobileDevice
+                  ? triggerStatusFilter(status.status.toLowerCase(), i, drawer)
+                  : triggerStatusFilter(status.status.toLowerCase(), i)
+              "
+              [ngClass]="i === clickedStatus ? 'clicked-status' : ''"
+              style="cursor: pointer; border-radius: 5px"
+              *ngFor="let status of markerService.allStatus; let i = index"
+              class="status-c my-div"
+              fxLayout="column"
+            >
+              <div fxLayout fxLayoutAlign="center center" fxLayoutGap="5px" class="child">
+                <img width="11px" [src]="status.icon" />
+                <p class="m-0 mat-body">{{ status.sum }}</p>
+              </div>
+              <p class="m-0 desc mat-body">{{ status.status }}</p>
+            </div>
+          </div>
+        </div>
+        <div *ngIf="!mobileDevice && menuType == 'bt'" class="coord">
+          <div>
+            <span><b>Origin</b>:&nbsp;</span><img src="assets/flag_green.png" />&nbsp;|&nbsp;<span
+              ><b>Destination</b>:&nbsp;</span
+            ><img src="assets/flag_red.png" />
+          </div>
+        </div>
+      </div>
+
+      <!-- MOBILE BOTTOM BUTTON  -->
+      <button *ngIf="mobileDevice" class="bottom-button" mat-fab (click)="openBottomSheet()">
+        <mat-icon class="bottom-icon">keyboard_capslock</mat-icon>
+      </button>
+    </mat-drawer-content>
+  </mat-drawer-container>
+</div>

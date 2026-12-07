@@ -1,0 +1,742 @@
+<div id="report" style="overflow: none" (window:resize)="responsiveDesign()" class="full-h">
+  <app-header
+    [drawer]="drawer"
+    [notification]="notifications"
+    (openBtnSheet)="_openBtmSheet($event)"
+    [mobileDevice]="mobileDevice"
+    (showDirections)="getDirection($event)"
+    [notifyCount]="notifyCount"
+    [screen]="screen"
+    (showMenuType)="showMenuType($event)"
+    [showLiveDataOriginal]="showLiveDataOriginal"
+    [menuType]="menuType"
+  ></app-header>
+  <mat-drawer-container class="full-w sidenav" [hasBackdrop]="mobileDevice ? 'true' : 'false'">
+    <mat-drawer
+      #notifications
+      mode="over"
+      autoFocus="false"
+      class="full-hw notificationIcon no-overflow-y"
+      position="end"
+    >
+      <div *ngIf="mobileDevice" style="background: white" class="full-hw overflow">
+        <app-notifications (countNotifications)="notificationCount($event)"></app-notifications>
+      </div>
+    </mat-drawer>
+    <mat-drawer #drawer class="mat-elevation-z" mode="over" autoFocus="false" disableClose="false">
+      <app-side-nav [mobileDevice]="mobileDevice" [misc]="misc"></app-side-nav>
+    </mat-drawer>
+    <mat-drawer-content>
+      <div style="height: 100vh">
+        <div>
+          <div style="margin-right: 30px" *ngIf="!mobileDevice" class="nav" fxLayout fxLayoutAlign="end center">
+            <div style="display: flex; align-items: center">
+              <button
+                mat-icon-button
+                disableRipple="true"
+                matTooltip="Replay"
+                [disabled]="filteredMarkers.length == 0"
+                (click)="openPlayer = true"
+              >
+                <mat-icon class="w-background font shadow mat-elevation-z4">play_circle</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                disableRipple="true"
+                #downloadMenu="matMenuTrigger"
+                matTooltip="Download"
+                [matMenuTriggerFor]="download"
+                [disabled]="!filteredMarkers?.length"
+              >
+                <mat-icon class="w-background font shadow mat-elevation-z4" *ngIf="!exporting">download</mat-icon>
+                <div>
+                  <mat-spinner *ngIf="exporting"></mat-spinner>
+                </div>
+                <mat-menu style="display: none" #download="matMenu" class="menu mat-elevation-z10" xPosition="before">
+                  <button fxLayout fxLayoutAlign="start center" mat-menu-item (click)="downloadBtData()">
+                    <mat-icon class="light-gray">file_download</mat-icon>
+                    <span>Export to Excel</span>
+                  </button>
+                </mat-menu>
+              </button>
+              <button mat-icon-button disableRipple="true" matTooltip="Settings" [routerLink]="['/settings']">
+                <mat-icon class="w-background font shadow mat-elevation-z4">settings</mat-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+        <agm-map
+          #map
+          appDirectionsMap
+          class="report-agm-map"
+          draggableCursor="default"
+          draggingCursor="default"
+          [latitude]="mapLat"
+          [longitude]="mapLng"
+          (mapReady)="mapReady($event)"
+          [showDirection]="showDirections"
+          (directionResponse)="directionResponseEv($event)"
+          [waypoints]="waypoints"
+          [fitBounds]="true"
+        >
+          <agm-polyline geodesic="true" [strokeColor]="'#0000ff'" [strokeWeight]="2" [strokeOpacity]="0.5">
+            <agm-polyline-point
+              [agmFitBounds]="true"
+              *ngFor="let point of bckPolyline"
+              [latitude]="point.latitude"
+              [longitude]="point.longitude"
+            ></agm-polyline-point>
+          </agm-polyline>
+          <agm-marker
+            (markerClick)="routetoTable(pointBasedData, true)"
+            *ngIf="pointBasedData"
+            [iconUrl]="markerIconUrl"
+            [latitude]="pointBasedData.latitude"
+            [longitude]="pointBasedData.longitude"
+          >
+            <agm-info-window
+              [latitude]="pointBasedData.latitude"
+              [longitude]="pointBasedData.longitude"
+              [maxWidth]="900"
+            >
+              <p style="color: '#262626'; font-size: 16px; text-decoration: underline">
+                <b>{{ i == 0 ? 'Destination' : i == filteredMarkers.length - 1 ? 'Origin' : 'Details' }}</b>
+              </p>
+              <b>Time</b><br />
+              <p>{{ timezonePipe.transform(pointBasedData.fixtime) }}</p>
+              <b>Speed</b><br />
+              <p>
+                {{ this.misc.speedConverter(pointBasedData.speed) }}&nbsp;{{
+                  pointBasedData.speed ? (this.misc.defaultSettings.distance == 'miles' ? 'mph' : 'kmph') : null
+                }}
+              </p>
+              <b>Address</b><br />
+              <p>{{ pointBasedData.address }}</p>
+              <b>Coordinates</b><br />
+              <p class="d-flex align-items-center">
+                Lat: {{ pointBasedData.latitude.toFixed(2) }} Long:
+                {{ pointBasedData.longitude.toFixed(2) }}
+                <mat-icon class="copy-icon ms-2" (click)="copyCoord(pointBasedData.latitude, pointBasedData.longitude)">
+                  content_copy
+                </mat-icon>
+              </p>
+            </agm-info-window>
+          </agm-marker>
+          <ng-container *ngIf="filteredMarkers.length && !pointBasedData">
+            <agm-marker
+              [iconUrl]="markerIconUrl"
+              [latitude]="filteredMarkers[0].latitude"
+              [longitude]="filteredMarkers[0].longitude"
+            >
+              <agm-info-window
+                [latitude]="filteredMarkers[0].latitude"
+                [longitude]="filteredMarkers[0].longitude"
+                [maxWidth]="900"
+              >
+                <p style="color: '#262626'; font-size: 16px; text-decoration: underline">
+                  <b>{{ i == 0 ? 'Destination' : i == filteredMarkers.length - 1 ? 'Origin' : 'Details' }}</b>
+                </p>
+                <b>Time</b><br />
+                <p>{{ timezonePipe.transform(filteredMarkers[0].fixtime) }}</p>
+                <b>Speed</b><br />
+                <p>
+                  {{ this.misc.speedConverter(filteredMarkers[0].speed) }}&nbsp;{{
+                    filteredMarkers[0].speed ? (this.misc.defaultSettings.distance == 'miles' ? 'mph' : 'kmph') : null
+                  }}
+                </p>
+                <b>Address</b><br />
+                <p>{{ filteredMarkers[0].address }}</p>
+                <b>Coordinates</b><br />
+                <p class="d-flex align-items-center">
+                  Lat: {{ filteredMarkers[0].latitude.toFixed(2) }} Long:
+                  {{ filteredMarkers[0].longitude.toFixed(2) }}
+                  <mat-icon
+                    class="copy-icon ms-2"
+                    (click)="copyCoord(filteredMarkers[0].latitude, filteredMarkers[0].longitude)"
+                  >
+                    content_copy
+                  </mat-icon>
+                </p>
+              </agm-info-window>
+            </agm-marker>
+          </ng-container>
+        </agm-map>
+        <div class="desktop-pane desk-panel">
+          <!-- Desktop custom draggable icon -->
+          <div *ngIf="!mobileDevice" style="padding-top: 10px"></div>
+          <div class="coord">
+            <div>
+              <span><b>Origin</b>:&nbsp;</span><img src="assets/flag_green.png" />&nbsp;|&nbsp;<span
+                ><b>Destination</b>:&nbsp;</span
+              ><img src="assets/flag_red.png" />
+            </div>
+          </div>
+          <div class="report-body">
+            <!-- Desktop Side Section -->
+            <div fxLayout="column" class="report-side desktop-view">
+              <h3>Select Vehicle</h3>
+              <mat-form-field>
+                <mat-select
+                  #matSelect
+                  #select="matSelect"
+                  placeholder="Vehicle"
+                  [(ngModel)]="selectedVehicle"
+                  [compareWith]="selectedVehicle ? compareFunc : compareFunc_"
+                  (selectionChange)="handleVehicleSelect($event)"
+                  [disabled]="allVeh?.length ? false : true"
+                >
+                  <mat-select-trigger>
+                    <mat-chip-list>
+                      <mat-chip [removable]="true">
+                        {{ selectedVehicle?.vehicleNo }}
+                        <mat-icon matChipRemove (click)="matSelect.writeValue(null); selectedVehicle = null"
+                          >cancel</mat-icon
+                        >
+                      </mat-chip>
+                    </mat-chip-list>
+                  </mat-select-trigger>
+                  <div class="search-option">
+                    <mat-icon class="search-icon" matPrefix>search</mat-icon>
+                    <input #text matInput class="search-input" type="text" (keydown)="$event.stopPropagation()" />
+                    <mat-icon matSuffix class="clear-icon cursor" (click)="text.value = ''; matSelect.close()"
+                      >clear
+                    </mat-icon>
+                  </div>
+                  <mat-option
+                    *ngFor="let item of allVeh"
+                    [value]="item"
+                    [class.hide]="text.value !== '' && item?.name.toLowerCase().indexOf(text.value.toLowerCase()) == -1"
+                  >
+                    {{ item?.name ? item.name : 'Vehicle - undefined' }}</mat-option
+                  >
+                </mat-select>
+              </mat-form-field>
+              <div fxLayout fxLayoutAlign="space-between center">
+                <mat-form-field fxFlex="49" appearance="fill">
+                  <mat-label>Start Time</mat-label>
+                  <input
+                    type="time"
+                    autocomplete="off"
+                    matInput
+                    [(ngModel)]="fromTime"
+                    (change)="timeChange($event, 'from')"
+                  />
+                </mat-form-field>
+                <mat-form-field fxFlex="49" appearance="fill">
+                  <mat-label>Start Date</mat-label>
+                  <input
+                    type="date"
+                    autocomplete="off"
+                    matInput
+                    [ngModel]="fromDateFilter | date: 'yyyy-MM-dd'"
+                    (ngModelChange)="dateChange($event, 'from')"
+                  />
+                </mat-form-field>
+              </div>
+              <div fxLayout fxLayoutAlign="space-between center">
+                <mat-form-field fxFlex="49" appearance="fill">
+                  <mat-label>End Time</mat-label>
+                  <input
+                    type="time"
+                    autocomplete="off"
+                    [(ngModel)]="toTime"
+                    matInput
+                    (change)="timeChange($event, 'to')"
+                  />
+                </mat-form-field>
+                <mat-form-field fxFlex="49" appearance="fill">
+                  <mat-label>End Date</mat-label>
+                  <input
+                    type="date"
+                    autocomplete="off"
+                    matInput
+                    [max]="max"
+                    [ngModel]="toDateFilter | date: 'yyyy-MM-dd'"
+                    (ngModelChange)="dateChange($event, 'to')"
+                  />
+                </mat-form-field>
+              </div>
+              <mat-form-field appearance="fill">
+                <mat-label>Select Custom Date</mat-label>
+                <mat-select (selectionChange)="changeCustomDate($event)" [(ngModel)]="selectedCustomDate">
+                  <mat-option *ngFor="let type of customDateType; let i = index" [value]="type">
+                    {{ type }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+              <button
+                class="bck-btn"
+                [disabled]="!selectedVehicle || showSpinner"
+                mat-raised-button
+                color="primary"
+                (click)="getData(currVehlicle.deviceId, from, to)"
+              >
+                <div style="display: flex; align-items: center; justify-content: center">
+                  <span>Submit</span>
+                  <mat-icon *ngIf="showSpinner">
+                    <mat-spinner diameter="20"></mat-spinner>
+                  </mat-icon>
+                </div>
+              </button>
+              <div
+                class="detls-card"
+                fxLayout
+                fxLayoutAlign="start center"
+                fxLayoutGap="20px"
+                *ngIf="deviceId"
+                (click)="showHistory()"
+              >
+                <img height="15px" src="assets/radioblue.png" alt="" />
+                <div class="full-w d-flex flex-column">
+                  <div>
+                    <div class="grid grid--1fr--1fr mb-3">
+                      <div class="d-flex flex-column">
+                        <p class="m-0 f-12">
+                          <span class="key">Distance:</span> {{ misc.distanceConverter(distanceTavelled) }}
+                          {{ misc.defaultSettings.distance === 'miles' ? 'Miles' : 'Km' }}
+                        </p>
+                        <p class="m-0 mat-body-strong">
+                          {{ vehicleName }} &nbsp;&nbsp;
+                          <img height="14px" src="assets/truck.png" alt="" />
+                        </p>
+                      </div>
+                      <div class="f-12">
+                        <p class="key" style="font-size: 10px">Max Speed</p>
+                        <img height="12px" src="assets/speedmeter.png" alt="" />
+                        {{ maxSpeed ? misc.speedConverter(maxSpeed) : 0 }}
+                        {{ misc.defaultSettings.distance === 'miles' ? 'mph' : 'kmph' }}
+                      </div>
+                    </div>
+                    <div class="grid grid--1fr--1fr align-items-center mb-2">
+                      <p class="m-0 f-12">
+                        <span class="key">Trip Start:</span>
+                        <br />{{ from | timezone }}
+                      </p>
+                      <p class="m-0 f-12">
+                        <span class="key">Trip End:</span>
+                        <br />{{ to | timezone }}
+                      </p>
+                    </div>
+                    <p class="m-0 f-12 pb-2">
+                      <span class="key">Current Driver Name:</span>
+                      <br />{{ _truncateString(driverObject.name, 30) }}
+                    </p>
+                    <p class="m-0 f-12">
+                      <span class="key">Current Driver No:</span>
+                      <br />{{ driverObject.mobile }}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Mobile Side Section -->
+            <div
+              *ngIf="mobileDevice"
+              class="custom-draggable-div"
+              style="display: flex; justify-content: center; width: 100%; z-index: 20; margin-top: 0.5em"
+            >
+              <img [src]="'assets/desktop-dropdown.svg'" />
+            </div>
+            <div *ngIf="!trackingIsActive || !mobileDevice" class="mobile-view">
+              <div fxLayout="column" class="report-side">
+                <h3>Select Vehicle</h3>
+                <mat-form-field>
+                  <mat-select
+                    #matSelect
+                    #select="matSelect"
+                    placeholder="Vehicle"
+                    [(ngModel)]="selectedVehicle"
+                    [compareWith]="selectedVehicle ? compareFunc : compareFunc_"
+                    (selectionChange)="handleVehicleSelect($event)"
+                    [disabled]="allVeh?.length ? false : true"
+                  >
+                    <mat-select-trigger>
+                      <mat-chip-list>
+                        <mat-chip [removable]="true">
+                          {{ selectedVehicle?.vehicleNo }}
+                          <mat-icon matChipRemove (click)="matSelect.writeValue(null); selectedVehicle = null"
+                            >cancel</mat-icon
+                          >
+                        </mat-chip>
+                      </mat-chip-list>
+                    </mat-select-trigger>
+                    <div class="search-option">
+                      <mat-icon class="search-icon" matPrefix>search</mat-icon>
+                      <input #text matInput class="search-input" type="text" />
+                      <mat-icon matSuffix class="clear-icon cursor" (click)="text.value = ''; matSelect.close()"
+                        >clear
+                      </mat-icon>
+                    </div>
+                    <mat-option
+                      *ngFor="let item of allVeh"
+                      [value]="item"
+                      [class.hide]="
+                        text.value !== '' && item?.name.toLowerCase().indexOf(text.value.toLowerCase()) == -1
+                      "
+                    >
+                      {{ item?.name ? item.name : 'Vehicle - undefined' }}</mat-option
+                    >
+                  </mat-select>
+                </mat-form-field>
+                <div fxLayout fxLayoutAlign="space-between center">
+                  <mat-form-field fxFlex="49" appearance="fill">
+                    <mat-label>Start Time</mat-label>
+                    <input
+                      type="time"
+                      autocomplete="off"
+                      matInput
+                      [(ngModel)]="fromTime"
+                      (change)="timeChange($event, 'from')"
+                    />
+                  </mat-form-field>
+
+                  <mat-form-field fxFlex="49" appearance="fill">
+                    <mat-label>Start Date</mat-label>
+                    <input
+                      type="date"
+                      autocomplete="off"
+                      matInput
+                      [ngModel]="fromDateFilter | date: 'yyyy-MM-dd'"
+                      (ngModelChange)="dateChange($event, 'from')"
+                    />
+                  </mat-form-field>
+                </div>
+                <div fxLayout fxLayoutAlign="space-between center">
+                  <mat-form-field fxFlex="49" appearance="fill">
+                    <mat-label>End Time</mat-label>
+                    <input
+                      type="time"
+                      autocomplete="off"
+                      [(ngModel)]="toTime"
+                      matInput
+                      (change)="timeChange($event, 'to')"
+                    />
+                  </mat-form-field>
+
+                  <mat-form-field fxFlex="49" appearance="fill">
+                    <mat-label>End Date</mat-label>
+                    <input
+                      type="date"
+                      autocomplete="off"
+                      matInput
+                      [max]="max"
+                      [ngModel]="toDateFilter | date: 'yyyy-MM-dd'"
+                      (ngModelChange)="dateChange($event, 'to')"
+                    />
+                  </mat-form-field>
+                </div>
+                <mat-form-field appearance="fill">
+                  <mat-label>Select Custom Date</mat-label>
+                  <mat-select (selectionChange)="changeCustomDate($event)" [(ngModel)]="selectedCustomDate">
+                    <mat-option *ngFor="let type of customDateType; let i = index" [value]="type">
+                      {{ type }}
+                    </mat-option>
+                  </mat-select>
+                </mat-form-field>
+                <button
+                  class="bck-btn"
+                  [disabled]="!selectedVehicle || showSpinner"
+                  mat-raised-button
+                  color="primary"
+                  (click)="getData(currVehlicle.deviceId, from, to)"
+                >
+                  <div style="display: flex; align-items: center; justify-content: center">
+                    <span>Submit</span>
+                    <mat-icon *ngIf="showSpinner">
+                      <mat-spinner diameter="20"></mat-spinner>
+                    </mat-icon>
+                  </div>
+                </button>
+                <div
+                  class="detls-card"
+                  fxLayout
+                  fxLayoutAlign="start center"
+                  fxLayoutGap="20px"
+                  *ngIf="deviceId"
+                  (click)="showHistory()"
+                >
+                  <img height="15px" src="assets/radioblue.png" alt="" />
+                  <div class="full-w d-flex flex-column">
+                    <div>
+                      <div class="grid grid--1fr--1fr mb-3">
+                        <div class="d-flex flex-column">
+                          <p class="m-0 f-12">
+                            <span class="key">Distance:</span> {{ misc.distanceConverter(distanceTavelled) }}
+                            {{ misc.defaultSettings.distance === 'miles' ? 'Miles' : 'Km' }}
+                          </p>
+                          <p class="m-0 mat-body-strong">
+                            {{ vehicleName }} &nbsp;&nbsp;
+                            <img height="14px" src="assets/truck.png" alt="" />
+                          </p>
+                        </div>
+                        <div class="f-12">
+                          <p class="key" style="font-size: 10px">Max Speed</p>
+                          <img height="12px" src="assets/speedmeter.png" alt="" />
+                          {{ maxSpeed ? misc.speedConverter(maxSpeed) : 0 }}
+                          {{ misc.defaultSettings.distance === 'miles' ? 'mph' : 'kmph' }}
+                        </div>
+                      </div>
+                      <div class="grid grid--1fr--1fr align-items-center mb-2">
+                        <p class="m-0 f-12">
+                          <span class="key">Trip Start:</span>
+                          <br />{{ from | timezone }}
+                        </p>
+                        <p class="m-0 f-12">
+                          <span class="key">Trip End:</span>
+                          <br />{{ to | timezone }}
+                        </p>
+                      </div>
+                      <p class="m-0 f-12 pb-2">
+                        <span class="key">Current Driver Name:</span>
+                        <br />{{ _truncateString(driverObject.name, 30) }}
+                      </p>
+                      <p class="m-0 f-12">
+                        <span class="key">Current Driver No:</span>
+                        <br />{{ driverObject.mobile }}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div *ngIf="trackingIsActive || !mobileDevice" class="report-main">
+              <div class="total-count" *ngIf="filteredMarkers.length">
+                Total Records: <span class="ms-2">{{ filteredMarkers.length }}</span>
+              </div>
+              <div
+                *ngIf="!mobileDevice"
+                class="custom-draggable-div"
+                style="display: flex; justify-content: center; width: 100%; z-index: 20; margin-top: 0.5em"
+              >
+                <img [src]="'assets/desktop-dropdown.svg'" />
+              </div>
+              <div fxLayout="row" fxLayoutAlign="space-between space-between">
+                <h3>Historical Tracking with Replay</h3>
+                <div class="d-flex align-items-center">
+                  <div
+                    class="me-3 w-background"
+                    [matTooltip]="'Back to live tracking'"
+                    style="z-index: 60; cursor: pointer"
+                  >
+                    <img src="assets/live-track-map.svg" alt="" (click)="goto()" />
+                  </div>
+                  <div
+                    (click)="downloadBtData()"
+                    [class]="
+                      !filteredMarkers?.length ? 'export exporting' : exporting ? 'export exporting' : 'export cursor-p'
+                    "
+                  >
+                    <img
+                      [src]="
+                        !filteredMarkers?.length
+                          ? 'assets/report-export-disabled.svg'
+                          : exporting
+                          ? 'assets/report-export-disabled.svg'
+                          : 'assets/report-export.svg'
+                      "
+                    />
+                    <h3 *ngIf="!mobileDevice">{{ exporting ? 'Exporting To Excel' : 'Export To Excel' }}</h3>
+                  </div>
+                  <div
+                    *ngIf="mobileDevice"
+                    class="w-background mx-2"
+                    [disabled]="filteredMarkers.length == 0"
+                    (click)="openPlayer = true"
+                  >
+                    <mat-icon>play_circle</mat-icon>
+                  </div>
+                  <div class="w-background">
+                    <img
+                      (click)="resetReportState(true)"
+                      *ngIf="mobileDevice"
+                      src="assets/reset-report.svg"
+                      style="margin-left: 10px"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <ng-container *ngIf="showSpinner">
+                <app-loadingbar-bubble></app-loadingbar-bubble>
+              </ng-container>
+              <ng-container *ngIf="!showSpinner && (!filteredMarkers || filteredMarkers.length === 0)">
+                <div style="height: calc(100% - 64px)" fxLayout="column" class="pt-3" fxLayoutAlign="initial center">
+                  <img src="assets/no-data.svg" style="scale: 0.7" />
+                  <label class="f12 text-grey pt-2">No data found</label>
+                </div>
+              </ng-container>
+              <ng-container *ngIf="!showSpinner && (filteredMarkers || filteredMarkers.length !== 0)">
+                <div [ngStyle]="{ height: dynamicHeight ? dynamicHeight + 'px' : 'initial' }" style="overflow: auto">
+                  <div class="table-wrap">
+                    <cdk-virtual-scroll-viewport autoSize style="height: 500px" itemSize="50" class="viewport">
+                      <table #repTableRef class="table table-sm">
+                        <thead>
+                          <tr>
+                            <th>#</th>
+                            <th>Device Date</th>
+                            <th>Device Time</th>
+                            <th *ngIf="isRootUser">Server Date</th>
+                            <th *ngIf="isRootUser">Server Time</th>
+                            <th>Address</th>
+                            <th>Speed</th>
+                            <th>Ignition</th>
+                            <th>Motion</th>
+                            <th>Coordinates</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr
+                            tabindex="0"
+                            *cdkVirtualFor="let item of dataSource.data; trackBy: trackByItemId; let rowIndex = index"
+                            hovFocus
+                            c-background
+                            tabindex="0"
+                            (click)="isFocused ? rowClick(item) : null"
+                            [id]="rowIndex.toString() + rowIndex.toString() + item.deviceid"
+                            [style]="item.clicked ? 'background-color: #FFEFBB;' : ''"
+                          >
+                            <td>{{ rowIndex + 1 }}</td>
+                            <td>{{ item.fixtime | timezone: 'DD MMM yyyy' }}</td>
+                            <td>{{ item.fixtime | timezone: 'HH:mm:ss' }}</td>
+                            <td *ngIf="isRootUser">{{ item.servertime | timezone: 'DD MMM yyyy' }}</td>
+                            <td *ngIf="isRootUser">{{ item.servertime | timezone: 'HH:mm:ss' }}</td>
+                            <td>{{ item.address ? item.address : '---' }}</td>
+                            <td>
+                              {{ misc.speedConverter(item.speed) }}
+                              {{ misc.defaultSettings.distance === 'miles' ? 'mph' : 'kmph' }}
+                            </td>
+                            <td>{{ dataParser(item.attributes)?.ignition ? 'ON' : 'OFF' }}</td>
+                            <td>{{ dataParser(item.attributes)?.motion ? 'ON' : 'OFF' }}</td>
+                            <td>
+                              Lat: {{ item.latitude.toFixed(2) }} Long: {{ item.longitude.toFixed(2) }}
+                              <mat-icon
+                                class="copy-icon"
+                                matTooltip="Copy coordinates"
+                                (click)="copyCoord(item.latitude, item.longitude)"
+                                (mouseover)="disableClickHandler(true)"
+                                (mouseout)="disableClickHandler(false)"
+                              >
+                                content_copy
+                              </mat-icon>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </cdk-virtual-scroll-viewport>
+                  </div>
+                </div>
+              </ng-container>
+            </div>
+          </div>
+        </div>
+      </div>
+      <aside class="replay-layout" [ngClass]="{ active: openPlayer }">
+        <div class="replay-content">
+          <div class="d-flex justify-content-between align-items-center">
+            <label>Replay Backtracking</label>
+            <div class="cursor" (click)="openPlayer = false"><mat-icon>close</mat-icon></div>
+          </div>
+          <mat-divider></mat-divider>
+          <div class="container p-2">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <label>{{ selectedVehicle?.name }}</label>
+              <button
+                mat-icon-button
+                matTooltip="Reset"
+                (click)="reset()"
+                *ngIf="pointBasedData && player_progress !== 0"
+              >
+                <mat-icon>restart_alt</mat-icon>
+              </button>
+            </div>
+            <div class="player">
+              <mat-slider
+                [(ngModel)]="player_progress"
+                [max]="filteredMarkers.length - 1"
+                (input)="onInputChange($event)"
+              >
+              </mat-slider>
+            </div>
+            <div class="controls d-flex justify-content-center align-items-center my-3">
+              <button mat-icon-button (click)="prev()" matTooltip="Prev" [disabled]="countIndex == 0">
+                <mat-icon>fast_rewind</mat-icon>
+              </button>
+              <ng-container *ngIf="!isPaused"
+                ><button
+                  mat-icon-button
+                  matTooltip="Play"
+                  (click)="play()"
+                  [disabled]="countIndex == filteredMarkers.length - 1"
+                >
+                  <mat-icon>play_arrow</mat-icon>
+                </button></ng-container
+              >
+              <ng-container *ngIf="isPaused"
+                ><button mat-icon-button matTooltip="Pause" (click)="pause()">
+                  <mat-icon>pause</mat-icon>
+                </button></ng-container
+              >
+              <button
+                mat-icon-button
+                matTooltip="Next"
+                (click)="next()"
+                [disabled]="countIndex == filteredMarkers.length - 1"
+              >
+                <mat-icon>fast_forward</mat-icon>
+              </button>
+            </div>
+            <div class="d-flex align-items-center justify-content-between my-1">
+              <div>
+                <div class="filter_wrap" [matMenuTriggerFor]="menu">
+                  <span>{{ speedValueText }}</span>
+                  <span matTooltipPosition="right" matTooltip="Change Track Speed">
+                    <mat-icon>slow_motion_video</mat-icon>
+                  </span>
+                </div>
+                <mat-menu #menu="matMenu">
+                  <button mat-menu-item (click)="speedChange(1000)">1x</button>
+                  <button mat-menu-item (click)="speedChange(500)">2x</button>
+                  <button mat-menu-item (click)="speedChange(300)">3x</button>
+                  <button mat-menu-item (click)="speedChange(100)">4x</button>
+                </mat-menu>
+              </div>
+              <button
+                mat-icon-button
+                matTooltipPosition="above"
+                matTooltip="View Details"
+                (click)="viewDetails()"
+                *ngIf="!isPaused && pointBasedData"
+              >
+                <mat-icon>pin_drop</mat-icon>
+              </button>
+            </div>
+            <mat-divider></mat-divider>
+            <div class="d-flex align-items-center justify-content-between mt-2">
+              <span
+                >{{ countIndex | number }}/{{
+                  filteredMarkers.length ? (filteredMarkers.length - 1 | number) : 0
+                }}</span
+              >
+              <ng-container *ngIf="!pointBasedData">
+                <div class="d-flex align-items-center">
+                  <span class="me-3" matTooltipPosition="above" matTooltip="D/M/Y">{{
+                    filteredMarkers[0]?.fixtime | date: 'shortDate'
+                  }}</span>
+                  <span>{{ filteredMarkers[0]?.fixtime | date: 'mediumTime' }}</span>
+                </div>
+              </ng-container>
+              <ng-container *ngIf="pointBasedData">
+                <div class="d-flex align-items-center">
+                  <span class="me-3" matTooltipPosition="above" matTooltip="D/M/Y">{{
+                    pointBasedData?.fixtime | date: 'shortDate'
+                  }}</span>
+                  <span>{{ pointBasedData?.fixtime | date: 'mediumTime' }}</span>
+                </div>
+              </ng-container>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </mat-drawer-content>
+  </mat-drawer-container>
+</div>

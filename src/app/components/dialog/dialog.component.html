@@ -1,0 +1,36 @@
+<div fxLayout fxLayoutAlign="space-between center">
+  <h1 class="m-0" mat-dialog-title>{{ data.title }}</h1>
+  <button *ngIf="data.type !== 'message'" mat-icon-button matDialogClose>
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
+
+<!-- ADD -->
+<div *ngIf="data.type === 'add'">
+  <mat-form-field class="full-w">
+    <mat-label>Group name</mat-label>
+    <input autocomplete="off" [formControl]="name" matInput />
+  </mat-form-field>
+</div>
+<div *ngIf="data.type === 'add'" mat-dialog-actions align="end">
+  <button mat-flat-button [disabled]="!name.valid" (click)="group()">CREATE</button>
+</div>
+
+<!-- DELETE -->
+<div mat-dialog-content *ngIf="data.type == 'delete'">
+  <h3 class="mat-h3">Are you sure you want to delete?</h3>
+</div>
+<div *ngIf="data.type == 'delete'" mat-dialog-actions fxLayout fxLayoutGap="10px" fxLayoutAlign="end center">
+  <button mat-button matDialogClose>Cancel</button>
+  <button mat-flat-button color="warn" (click)="success()">Delete</button>
+</div>
+
+<!-- MESSAGE -->
+<div mat-dialog-content *ngIf="data.type == 'message'">
+  <h3 class="mat-h3">
+    {{ data.message }}
+  </h3>
+</div>
+<div *ngIf="data.type == 'message'" mat-dialog-actions fxLayout fxLayoutGap="10px" fxLayoutAlign="end center">
+  <button mat-button color="warn" matDialogClose>OK</button>
+</div>

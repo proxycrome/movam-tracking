@@ -1,0 +1,82 @@
+<div *ngIf="mobileDevice" id="bott_arrow" style="height: 50px" fxLayout fxLayoutAlign="center end">
+  <button
+    (click)="matBottomSheet.dismiss()"
+    mat-fab
+    class="up-button"
+    disableRipple="true"
+    cdkDragLockAxis="y"
+    cdkDrag
+    (cdkDragMoved)="move($event, 'bott_slide', 'bott_arrow')"
+  >
+    <mat-icon id="drg-icon" class="up-icon">keyboard_capslock</mat-icon>
+  </button>
+</div>
+<div *ngIf="mobileDevice" id="bott_slide" class="bottom-sheet-back" fxLayout="column" fxLayoutAlign="center end">
+  <!-- MAIN CONTENT HERE -->
+  <div class="full-w p-2" fxLayout fxLayoutAlign="space-between center">
+    <p class="white f-15 m-0 f-600">
+      &nbsp;&nbsp;{{ menuType === 'lt' ? 'Live Tracking' : menuType === 'bt' ? 'Historical Tracking' : 'Geofence' }}
+    </p>
+    <div>
+      <img
+        style="margin-right: 10px"
+        *ngIf="menuType === 'bt'"
+        (click)="changeMenuType()"
+        src="assets/liveTracking-white.png"
+        class="cursor-p"
+      />
+      <mat-icon (click)="openDownloadMenu()" *ngIf="menuType === 'bt'" class="white f-20 cursor-p"
+        >open_in_new</mat-icon
+      >
+    </div>
+  </div>
+
+  <!-- MENU TYPE == lt -->
+  <div
+    *ngIf="menuType == 'lt'"
+    class="bottom-sheet-content full-w overflow no-overflow-x bck-color"
+    fxLayout="column"
+    fxLayoutAlign="start center"
+  >
+    <div class="w-nine">
+      <app-live-tracking
+        (isChecked)="getValue($event)"
+        (selectedFilters)="filters($event)"
+        [(groups)]="ltGrpoups"
+        (focusDevice)="showVehicle($event)"
+        (getLiveData)="updateRealtime($event)"
+        (markersEv)="setMarkers($event)"
+        (gotoBT)="changeMenuType($event)"
+      ></app-live-tracking>
+    </div>
+  </div>
+
+  <!-- MENU TYPE == bt -->
+  <div
+    *ngIf="menuType == 'bt'"
+    class="bottom-sheet-content full-w overflow no-overflow-x bck-color"
+    fxLayout="column"
+    fxLayoutAlign="start center"
+  >
+    <div class="w-nine">
+      <app-historical-tracking (backDatas)="displayBData($event)"></app-historical-tracking>
+      <br />
+    </div>
+  </div>
+
+  <!-- MENU TYPE == poi -->
+  <div
+    *ngIf="menuType == 'poi'"
+    class="bottom-sheet-content full-w overflow no-overflow-x bck-color"
+    fxLayout="column"
+    fxLayoutAlign="start center"
+  >
+    <div class="w-nine">
+      <app-point-of-interest
+        [poiData]="poiData"
+        [fromBottomSheet]="true"
+        (deletePOI)="deletePOI($event)"
+      ></app-point-of-interest>
+    </div>
+  </div>
+</div>

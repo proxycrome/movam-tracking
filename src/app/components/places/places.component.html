@@ -1,0 +1,18 @@
+<input
+  type="text"
+  [(ngModel)]="searchValue"
+  (input)="onInputChange($event)"
+  [placeholder]="placeholder"
+  [attr.autocomplete]="autoComplete"
+  [name]="name"
+  [matAutocomplete]="auto"
+/>
+<div class="autocomplete-dropdown-container" *ngIf="loading">
+  <mat-progress-spinner mode="indeterminate" diameter="20"></mat-progress-spinner>
+</div>
+
+<mat-autocomplete #auto="matAutocomplete" (optionSelected)="onSelect($event)">
+  <mat-option *ngFor="let suggestion of suggestions" [value]="suggestion.description">
+    <span>{{ suggestion.description }}</span>
+  </mat-option>
+</mat-autocomplete>

@@ -1,0 +1,227 @@
+<div id="main-layout" style="overflow: none" (window:resize)="responsiveDesign()" class="full-h">
+  <app-header [drawer]="drawer" [mobileDevice]="mobileDevice" [notifyCount]="notifyCount"></app-header>
+  <app-loading-ripple *ngIf="isFetching"></app-loading-ripple>
+  <mat-drawer-container class="full-w" [hasBackdrop]="mobileDevice ? 'true' : 'false'">
+    <mat-drawer #drawer class="mat-elevation-z" mode="over" autoFocus="false" disableClose="false">
+      <app-side-nav [mobileDevice]="mobileDevice" [misc]="misc"></app-side-nav>
+    </mat-drawer>
+    <ng-container *ngIf="!isFetching">
+      <div class="container">
+        <div class="bg-white w-900 mt-4">
+          <div class="head d-flex align-items-center justify-content-between">
+            <span class="d-flex align-items-center" (click)="gotoRoute()"
+              ><mat-icon>arrow_back</mat-icon>{{ _id ? 'Update Route' : 'Create Route' }}
+            </span>
+          </div>
+          <div class="section">
+            <mat-card>
+              <mat-card-content>
+                <form [formGroup]="routesForm" (ngSubmit)="onSubmit()">
+                  <div class="scroll-panel pt-4 px-4">
+                    <div class="form-wrap">
+                      <h5 class="bold">Route Detail</h5>
+                      <div class="input">
+                        <label class="mb-2">Route Name</label>
+                        <input
+                          type="text"
+                          placeholder="Enter route name"
+                          formControlName="name"
+                          [ngClass]="{
+                            'is-invalid':
+                              routesForm.controls['name'].hasError('required') && routesForm.controls['name'].touched
+                          }"
+                        />
+                      </div>
+                      <mat-divider></mat-divider>
+                      <div class="d-flex justify-content-between align-items-center py-3">
+                        <h5 class="bold mb-0">Source Point</h5>
+                        <ng-container *ngIf="canCreateLocation">
+                          <button
+                            mat-icon-button
+                            type="button"
+                            [matTooltip]="'Add New Location'"
+                            (click)="openpreview = true"
+                          >
+                            <mat-icon>add_circle</mat-icon>
+                          </button>
+                        </ng-container>
+                      </div>
+                      <div class="grid">
+                        <app-custom-select
+                          label="Source Location"
+                          placeholder="Select source location"
+                          [formcontrol]="routesForm.controls['sourcePoint']"
+                          [name]="'sourcepoint'"
+                          [locationData]="locationData"
+                          (selectionChange)="changeLocationSelection($event, 'sourceAddressId')"
+                          (createNewLocation)="openpreview = true; keyIdentifier = 'sourceAddressId'"
+                          [isCreateRoute]="true"
+                        >
+                        </app-custom-select>
+                      </div>
+                      <ng-container *ngTemplateOutlet="sourceField"></ng-container>
+                      <mat-divider></mat-divider>
+                      <ng-container *ngIf="stoppointValues.controls.length > 0">
+                        <div class="d-flex justify-content-between align-items-center py-3">
+                          <h5 class="bold mb-0">Stop Point</h5>
+                          <ng-container *ngIf="canCreateLocation">
+                            <button
+                              mat-icon-button
+                              type="button"
+                              [matTooltip]="'Add New Location'"
+                              (click)="openpreview = true"
+                            >
+                              <mat-icon>add_circle</mat-icon>
+                            </button>
+                          </ng-container>
+                        </div>
+                        <div class="d-flex flex-column">
+                          <div formArrayName="stopPoint">
+                            <div *ngFor="let stopPointControl of stoppointValues.controls; let i = index">
+                              <div class="grid">
+                                <app-custom-select
+                                  label="Stop Point Location"
+                                  placeholder="Select stop point location"
+                                  [formcontrol]="stopPointControl"
+                                  [name]="'stoppoints'"
+                                  [locationData]="locationData"
+                                  (selectionChange)="changeLocationSelection($event, 'stopPointsId')"
+                                  [isCreateRoute]="true"
+                                >
+                                </app-custom-select>
+                              </div>
+                              <button type="button" (click)="removeStopPoints(i)" mat-button class="sm-btn">
+                                <mat-icon class="material-icons-outlined">delete</mat-icon>
+                                Remove Stop Point
+                              </button>
+                              <div class="py-3">
+                                <mat-divider></mat-divider>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </ng-container>
+                      <div class="py-4">
+                        <button mat-button type="button" class="sm-btn" (click)="addStopPoints()">
+                          <mat-icon>add</mat-icon> Add Stop Point (Optional)
+                        </button>
+                      </div>
+                      <mat-divider></mat-divider>
+                      <div class="d-flex justify-content-between align-items-center py-3">
+                        <h5 class="bold mb-0">Destination Point</h5>
+                        <ng-container *ngIf="canCreateLocation">
+                          <button
+                            mat-icon-button
+                            type="button"
+                            [matTooltip]="'Add New Location'"
+                            (click)="openpreview = true"
+                          >
+                            <mat-icon>add_circle</mat-icon>
+                          </button>
+                        </ng-container>
+                      </div>
+                      <div class="grid">
+                        <app-custom-select
+                          label="Destination Location"
+                          placeholder="Select destination location"
+                          [formcontrol]="routesForm.controls['destinationPoint']"
+                          [name]="'destinationpoint'"
+                          [locationData]="locationData"
+                          (selectionChange)="changeLocationSelection($event, 'destinationAddressId')"
+                          (createNewLocation)="openpreview = true; keyIdentifier = 'destinationAddressId'"
+                          [isCreateRoute]="true"
+                        >
+                        </app-custom-select>
+                      </div>
+                      <ng-container *ngTemplateOutlet="destinationField"></ng-container>
+                      <mat-divider></mat-divider>
+                      <div class="grid grid--1fr--1fr pt-4">
+                        <div class="input">
+                          <label class="mb-2">Speed Limit (Optional)</label>
+                          <div class="input d-flex align-items-end">
+                            <input type="number" placeholder="Enter speed limit" formControlName="speedLimit" />
+                            <span class="ms-2">Km/h</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="d-flex justify-content-center align-items-center card-footer pt-5">
+                    <button mat-stroked-button type="button" (click)="router.navigate(['/routes/overview'])">
+                      <span class="ms-2">Cancel</span>
+                    </button>
+                    <button
+                      type="submit"
+                      class="btn--primary ms-3"
+                      mat-flat-button
+                      [disabled]="!routesForm.valid || isBusy"
+                    >
+                      <span class="ms-2">{{ _id ? 'Update Route' : 'Save Route' }}</span>
+                      <mat-spinner *ngIf="isBusy"></mat-spinner>
+                    </button>
+                  </div>
+                </form>
+              </mat-card-content>
+            </mat-card>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </mat-drawer-container>
+</div>
+
+<ng-container *ngIf="openpreview">
+  <app-location-preview (dismiss)="getNewLocationValue($event)" [keyIdent]="keyIdentifier"></app-location-preview>
+</ng-container>
+<ng-template #sourceField>
+  <aside class="pb-2">
+    <div class="grid grid--1fr--1fr grid-gap-15">
+      <h5 class="mb-0">Latitude</h5>
+      <h5 class="mb-0">Longitude</h5>
+    </div>
+    <ng-container *ngIf="latlngPoints?.sourceAddr && latlngPoints?.sourceAddr.length !== 0; else emptysource">
+      <div class="mt-3" *ngFor="let coords of latlngPoints?.sourceAddr; let i = index">
+        <div class="grid grid--1fr--1fr grid-gap-15">
+          <div class="d-flex flex-column">
+            <small>{{ coords.lat }}</small>
+          </div>
+          <div class="d-flex flex-column">
+            <small>{{ coords.lng }}</small>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+    <ng-template #emptysource>
+      <div class="grid grid--1fr--1fr grid-gap-15 pb-3">
+        <h5 class="mb-0">N/A</h5>
+        <h5 class="mb-0">N/A</h5>
+      </div>
+    </ng-template>
+  </aside>
+</ng-template>
+<ng-template #destinationField>
+  <aside class="pb-2">
+    <div class="grid grid--1fr--1fr grid-gap-15">
+      <h5 class="mb-0">Latitude</h5>
+      <h5 class="mb-0">Longitude</h5>
+    </div>
+    <ng-container *ngIf="latlngPoints?.destAddr && latlngPoints?.destAddr.length !== 0; else destination">
+      <div class="mt-3" *ngFor="let coords of latlngPoints?.destAddr; let i = index">
+        <div class="grid grid--1fr--1fr grid-gap-15">
+          <div class="d-flex flex-column">
+            <small>{{ coords.lat }}</small>
+          </div>
+          <div class="d-flex flex-column">
+            <small>{{ coords.lng }}</small>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+    <ng-template #destination>
+      <div class="grid grid--1fr--1fr grid-gap-15 pb-3">
+        <h5 class="mb-0">N/A</h5>
+        <h5 class="mb-0">N/A</h5>
+      </div>
+    </ng-template>
+  </aside>
+</ng-template>

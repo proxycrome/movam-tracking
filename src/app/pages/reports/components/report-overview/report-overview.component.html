@@ -1,0 +1,100 @@
+<div id="report-layout" style="overflow: none" (window:resize)="responsiveDesign()" class="full-h">
+  <app-header
+    [drawer]="drawer"
+    [mobileDevice]="mobileDevice"
+    [notifyCount]="notifyCount"
+    [menuType]="menuType"
+  ></app-header>
+  <mat-drawer-container class="full-w" [hasBackdrop]="mobileDevice ? 'true' : 'false'">
+    <mat-drawer #drawer class="mat-elevation-z" mode="over" autoFocus="false" disableClose="false">
+      <app-side-nav [mobileDevice]="mobileDevice" [misc]="misc"></app-side-nav>
+    </mat-drawer>
+    <div class="container">
+      <div class="bg-white w-900 mt-4 mb-res">
+        <div class="head d-flex align-items-center justify-content-between">
+          <span class="d-flex align-items-center" (click)="gotoRoute()"><mat-icon>arrow_back</mat-icon> Reports</span>
+          <div class="d-flex">
+            <ng-container>
+              <button mat-button routerLink="/schedules/view-warehouse-reports">View Warehouse Reports</button>
+            </ng-container>
+            <ng-container *ngIf="permissions?.permissions?.report_schedule">
+              <button mat-button routerLink="/schedules/view-schedules">View Scheduled Report</button>
+            </ng-container>
+          </div>
+        </div>
+        <div class="section pb-5">
+          <table mat-table [dataSource]="dataSource" class="custom-table alt">
+            <ng-container matColumnDef="sn">
+              <th mat-header-cell *matHeaderCellDef>SN</th>
+              <td mat-cell *matCellDef="let element">{{ element.id }}</td>
+            </ng-container>
+            <ng-container matColumnDef="name">
+              <th mat-header-cell *matHeaderCellDef>Report Name</th>
+              <td mat-cell *matCellDef="let element">
+                <img [src]="element.icon" alt="icon" class="img-icon me-2" />{{ element.title }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="action">
+              <th mat-header-cell *matHeaderCellDef>Action</th>
+              <td mat-cell *matCellDef="let element">
+                <div class="d-flex align-items-center lg-btn">
+                  <ng-container *ngIf="permissions?.permissions?.report_download">
+                    <button
+                      mat-flat-button
+                      class="me-3"
+                      [routerLink]="[element.url]"
+                      [queryParams]="{ type: element.query ? element.queryValue : null }"
+                    >
+                      Download
+                    </button>
+                  </ng-container>
+                  <ng-container
+                    *ngIf="
+                      permissions?.permissions?.report_schedule &&
+                      element.queryValue !== 'safety-report' &&
+                      element.queryValue !== 'daily-report'
+                    "
+                  >
+                    <button
+                      mat-stroked-button
+                      [routerLink]="[element.url2]"
+                      [queryParams]="{ type: element.queryValue2 }"
+                    >
+                      Schedule Report
+                    </button>
+                  </ng-container>
+                </div>
+                <div class="d-flex align-items-center sm-btn">
+                  <ng-container *ngIf="permissions?.permissions?.report_download">
+                    <button
+                      type="button"
+                      mat-icon-button
+                      [routerLink]="[element.url]"
+                      [queryParams]="{ type: element.query ? element.queryValue : null }"
+                    >
+                      <mat-icon>download</mat-icon>
+                    </button>
+                  </ng-container>
+                  <ng-container *ngIf="permissions?.permissions?.report_create">
+                    <button
+                      type="button"
+                      mat-icon-button
+                      [routerLink]="[element.url2]"
+                      [queryParams]="{ type: element.queryValue2 }"
+                    >
+                      <mat-icon>add_box</mat-icon>
+                    </button>
+                  </ng-container>
+                </div>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </mat-drawer-container>
+</div>

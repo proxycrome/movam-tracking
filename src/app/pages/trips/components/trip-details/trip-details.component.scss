@@ -1,0 +1,345 @@
+@import 'src/styles.scss';
+.top-nav-section {
+  padding: 1em 3.5em;
+  background: $white;
+  display: flex;
+  align-items: center;
+  position: fixed;
+  left: 0;
+  right: 0;
+  border-top: 1px solid #ccc;
+  top: 5.4em;
+  z-index: 2;
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(5, 25%);
+    aside {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+  }
+  @media screen and (min-width: 320px) and (max-width: 767px) {
+    overflow-x: scroll;
+    padding: 1em;
+    position: unset;
+    .grid {
+      grid-template-columns: repeat(5, 38%);
+    }
+  }
+}
+::ng-deep #main {
+  position: relative;
+  * {
+    box-sizing: border-box;
+  }
+
+  .layout-ui-wrapper {
+    width: 100%;
+    height: 100vh;
+    position: relative;
+    background: $white;
+    overflow: hidden;
+
+    .map-section {
+      background: $white;
+      position: fixed;
+      top: 10.4em;
+      transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      width: 100%;
+      height: calc(100% - 10.4em);
+      // left: 320px;
+      // bottom: 320px;
+      // width: calc(100% - 320px);
+      &.expand-stretch {
+        left: 0px;
+        width: 100%;
+      }
+      .snap-details-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 0px 10px 10px 0px;
+        box-shadow: -1px 3px 11px 0px rgb(0 0 0 / 25%);
+        background: white;
+        position: absolute;
+        top: 0.1em;
+        // left: 0em;
+        left: 22.5em;
+        align-items: center;
+        justify-content: center;
+        z-index: 1;
+        &.hide {
+          display: none !important;
+        }
+      }
+      .snap-btn {
+        width: 44px;
+        height: 44px;
+        border-radius: 0px 10px 10px 0px;
+        box-shadow: -1px 3px 11px 0px rgb(0 0 0 / 25%);
+        background: white;
+        position: absolute;
+        top: 0.1em;
+        right: 0em;
+        align-items: center;
+        justify-content: center;
+        z-index: 401;
+        top: 0em;
+        left: 0em;
+        display: none;
+        &.show {
+          display: flex;
+        }
+      }
+      .map-container {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        z-index: 0;
+        .map-frame {
+          height: 100%;
+        }
+        #map {
+          height: 100%;
+        }
+        .map-base-snap {
+          display: flex;
+          justify-content: center;
+          .snap-btn-up {
+            width: 40px;
+            height: 40px;
+            border-radius: 4px 4px 0px 0px;
+            box-shadow: -1px 3px 11px 0px rgb(0 0 0 / 25%);
+            background: white;
+            position: absolute;
+            z-index: 401;
+            bottom: 0;
+          }
+        }
+      }
+      &.expand-full {
+        height: 60vh;
+        bottom: 0px;
+      }
+      &.expand-full2 {
+        bottom: 0px;
+      }
+    }
+    .details-section {
+      position: fixed;
+      width: 320px;
+      height: -webkit-fill-available;
+      overflow: scroll;
+      top: 10.4em;
+      left: 0;
+      background: $white;
+      transform: translateX(0%);
+      transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 15;
+
+      &.snap {
+        transform: translateX(-100%);
+      }
+    }
+    .table-section {
+      width: calc(100% - 320px);
+      // height: 100vh;
+      height: 45vh;
+      position: fixed;
+      background: $white;
+      padding: 1em;
+      left: 320px;
+      bottom: 0;
+      transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      transform: translateY(0%);
+      margin-right: 1px;
+      border-top-left-radius: 14px;
+      border-top-right-radius: 14px;
+      // z-index: 11;
+      &.expand-stretch {
+        left: 0px;
+        width: 100%;
+      }
+      &.expand-width {
+        transform: translateY(100%);
+      }
+      .highlight {
+        background-color: #ffefbb;
+      }
+      .snap-btn-down {
+        width: 40px;
+        height: 40px;
+        border-radius: 0px 0px 4px 4px;
+        box-shadow: -1px 3px 11px 0px rgb(0 0 0 / 25%);
+        background: white;
+        top: -1em;
+        position: relative;
+      }
+      .grid {
+        &--1fr--1fr--0fr {
+          grid-template-columns: 1fr 1fr 0fr;
+        }
+      }
+      h3.m-0 {
+        font-size: 14px;
+        &.disabled {
+          color: #0000005e;
+        }
+      }
+      mat-card {
+        height: 35vh !important;
+        padding: 10px !important;
+        // overflow: scroll;
+      }
+      .overflow--wrap {
+        overflow-y: scroll;
+        height: 26vh;
+        table {
+          tr:focus {
+            outline: none;
+          }
+          &.table-sm {
+            border-collapse: separate;
+            border-spacing: 0em 0em;
+            thead {
+              position: sticky;
+              top: 0;
+              tr {
+                height: 3em;
+                background: #e3e3e357;
+                th {
+                  font-size: 0.8rem;
+                  &:first-child {
+                    padding: 0.5em 2em;
+                  }
+                }
+              }
+            }
+            tbody {
+              tr td {
+                font-size: 0.8rem;
+                cursor: pointer;
+                &:nth-child(1) {
+                  padding: 0.5em 0em 0.5em 2em !important;
+                }
+              }
+            }
+          }
+          thead {
+            background: white;
+          }
+        }
+      }
+      .filterby {
+        padding: 6px 14px;
+        border-radius: 4px;
+        background: #f5f5f5;
+        border-radius: 2px;
+        cursor: pointer;
+        width: fit-content;
+        font-size: 12px;
+
+        span {
+          color: grey;
+        }
+      }
+    }
+  }
+  @media screen and (min-width: 320px) and (max-width: 767px) {
+    .layout-ui-wrapper {
+      height: 100vh;
+      .details-section {
+        width: 100vw;
+        transform: translateX(0%);
+      }
+
+      .map-section {
+        &.expand-full2 {
+          height: 100vh !important;
+          bottom: 0px;
+        }
+        .snap-details-btn {
+          display: none !important;
+        }
+        .map-container .map-base-snap .snap-btn-up {
+          bottom: 10.5em;
+        }
+      }
+      .table-section {
+        position: fixed;
+        height: 45vh;
+        mat-card {
+          height: 38vh !important;
+        }
+        .overflow--wrap {
+          overflow: scroll;
+          height: 26vh;
+        }
+        .report-main {
+          h3.m-0 {
+            font-size: 14px;
+          }
+          table {
+            zoom: 72%;
+          }
+        }
+      }
+    }
+  }
+  @media screen and (min-width: 768px) and (max-width: 1190px) {
+    .layout-ui-wrapper .table-section {
+      .report-main {
+        h3.m-0 {
+          font-size: 14px;
+        }
+
+        .overflow--wrap {
+          height: 26vh;
+        }
+      }
+    }
+  }
+  @media only screen and (min-width: 1200px) and (max-width: 1439px) {
+    .layout-ui-wrapper {
+      .table-section {
+        mat-card {
+          height: 40vh;
+        }
+        .overflow--wrap {
+          height: 26vh;
+        }
+        .report-main {
+          h3.m-0 {
+            font-size: 14px;
+          }
+          table {
+            zoom: 72%;
+          }
+        }
+      }
+    }
+  }
+}
+::ng-deep .overlay-layout {
+  z-index: 40;
+  top: 5em;
+  left: 0;
+  right: 0;
+  margin: 0 auto 0em;
+  position: fixed;
+  background: white;
+  width: fit-content;
+  border-radius: 10px;
+  box-shadow: 2px 1px 7px 2px #ccc;
+  height: 700px;
+  overflow-y: auto;
+  section {
+    height: 100% !important;
+    width: 706px !important;
+    padding: 1em 0em;
+    overflow: visible !important;
+  }
+  @media only screen and (min-width: 1200px) and (max-width: 1439px) {
+    height: 600px;
+  }
+}

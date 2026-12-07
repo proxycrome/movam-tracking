@@ -1,0 +1,21 @@
+.c-list {
+  height: 250px;
+  max-height: 250px;
+  position: relative;
+}
+
+.c-header {
+  background: #fafafa;
+  height: 45px;
+  font-size: 10px;
+  color: #757575;
+}
+.c-row {
+  height: 45px;
+}
+.v-scroll {
+  height: calc(250px - 90px);
+  width: 100%;
+  font-size: 11px;
+  color: #262626;
+}

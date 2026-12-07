@@ -1,0 +1,31 @@
+@import 'src/styles.scss';
+
+::ng-deep .details-drawer,
+.mat-drawer {
+  background: transparent;
+  box-shadow: none !important;
+  width: 369px;
+  top: 5em;
+  left: 4em;
+
+  .in-drawer-lt {
+    border-radius: 15px;
+    background-color: #222f42;
+    height: 100%;
+  }
+
+  .main-drawer {
+    height: 100%;
+    width: 100%;
+    background-color: $white;
+    border-radius: 15px;
+    z-index: 1;
+  }
+  .w-nine.wrapper-container {
+    padding: 1em 0.5em;
+  }
+  .action-btn:not(:disabled) {
+    background-color: #222f42;
+    color: $white;
+  }
+}

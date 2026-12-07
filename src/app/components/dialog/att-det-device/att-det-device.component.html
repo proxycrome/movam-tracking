@@ -1,0 +1,31 @@
+<h2 mat-dialog-title>Attach/Detach Device</h2>
+<mat-dialog-content class="mat-typography">
+  <div fxLayout fxLayoutAlign="start center" fxLayoutGap="{{data.type === 'detach'? '0':'20px'}}">
+    <div [ngStyle]="{'width': data.type === 'detach' ? 'initial' : '100%' }" style="display: flex; flex-direction: column;">
+      <mat-form-field *ngIf="data.type === 'attach'" fxFlex="100" [floatLabel]="'never'" appearance="fill">
+        <mat-label>Enter Unique ID</mat-label>
+        <input matInput [formControl]="uniqueIdControl" autocomplete="off" />
+      </mat-form-field>
+      <mat-form-field *ngIf="data.type === 'attach'" fxFlex="100" [floatLabel]="'never'" appearance="fill">
+        <mat-label>Enter Phone No</mat-label>
+        <input matInput [formControl]="phoneControl" autocomplete="off" />
+      </mat-form-field>
+    </div>
+    <h3 *ngIf="data.type === 'detach'">
+      Are you sure to detach <b>{{ data.vehicle.name }}</b> from device?
+    </h3>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>Cancel</button>
+  <button
+    *ngIf="data.type === 'attach'"
+    mat-flat-button
+    color="primary"
+    [disabled]="uniqueIdControl.invalid"
+    (click)="submit()"
+  >
+  {{ data.vehicle.disabled ? 'Re-Attach' : data.vehicle.device ? 'Update' : 'Attach' }}
+  </button>
+  <button *ngIf="data.type === 'detach'" mat-flat-button color="warn" matDialogClose="true">Detach</button>
+</mat-dialog-actions>

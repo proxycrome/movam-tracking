@@ -1,0 +1,23 @@
+<div id="main" style="overflow: none">
+  <div class="layout-container">
+    <div [matTooltip]="'Dismiss'" class="justify-content-center align-item-center snap-btn">
+      <button mat-icon-button (click)="dismiss.emit(false)"><mat-icon>west</mat-icon></button>
+    </div>
+    <div class="map-section d-flex flex-column align-items-center justify-content-center">
+      <app-location-panel
+        [selectedPolyCoords]="geopolyCoord"
+        [centerPoint]="defaultCoord"
+        (save)="getValue($event)"
+        [address]="locationAddress"
+        [keyIdentifier]="keyIdent"
+        [isPolygonOnPoint]="isInPolygonInside"
+        [isAreaAccepted]="isAreaAccepted"
+      ></app-location-panel>
+      <div class="map-container">
+        <div class="map-base">
+          <div id="map"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
